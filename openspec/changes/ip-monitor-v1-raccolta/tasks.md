@@ -62,7 +62,7 @@
 
 ## 4. Sonde di rete (spec `scansione`)
 
-- [ ] 4.1 Implementare `IcmpPinger`:
+- [x] 4.1 Implementare `IcmpPinger`:
   - `SendPingAsync` con timeout;
   - tentativi ripetuti fino al numero impostato;
   - solo `IPStatus.Success` conta come riuscito;
@@ -70,9 +70,9 @@
 
   Verificare con i test su `127.0.0.1` (risponde) e `192.0.2.1` (non risponde).
 
-- [ ] 4.2 Implementare `DnsClientReverseResolver`, con server di sistema o impostato e i tre esiti trovato, nessun record ed errore. Normalizzare i nomi in minuscolo e senza punto finale. Verificare con i test sulla normalizzazione e sulla classificazione degli esiti
-- [ ] 4.3 Implementare `WindowsArpTable` (P/Invoke `GetIpNetTable2`, scarto di voci non valide e MAC a zero, formato `00-11-22-33-44-55`) e verificare con un test su Windows che la lettura non fallisca e restituisca MAC ben formati
-- [ ] 4.4 Implementare `LocalInterfaces` (indirizzi IPv4 delle interfacce attive) e verificare con un test che contenga `127.0.0.1` oppure un indirizzo della macchina
+- [x] 4.2 Implementare `DnsClientReverseResolver`, con server di sistema o impostato e i tre esiti trovato, nessun record ed errore. Normalizzare i nomi in minuscolo e senza punto finale. Verificare con i test sulla normalizzazione e sulla classificazione degli esiti
+- [x] 4.3 Implementare `WindowsArpTable` (P/Invoke `GetIpNetTable2`, scarto di voci non valide e MAC a zero, formato `00-11-22-33-44-55`) e verificare con un test su Windows che la lettura non fallisca e restituisca MAC ben formati
+- [x] 4.4 Implementare `LocalInterfaces` (indirizzi IPv4 delle interfacce attive) e verificare con un test che contenga `127.0.0.1` oppure un indirizzo della macchina
 
 ## 5. Ciclo di scansione (spec `scansione`, `storico-ip`)
 
