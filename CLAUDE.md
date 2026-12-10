@@ -11,7 +11,7 @@
 - Orari sempre in UTC; il giorno della presenza usa il fuso del server.
 - Il servizio legge soltanto: mai scrivere su rete, DNS o DHCP.
 - Schema del database: modifica le entità e crea una migrazione con
-  `dotnet ef migrations add <Nome> --project src/IpMonitor.Core`.
+  `dotnet tool restore`, poi `dotnet ef migrations add <Nome> --project src/IpMonitor.Core --output-dir Data/Migrations`.
 - Prima di un commit: `npm run lint`, `npm test` e `npm run spec`. Messaggi in formato Conventional Commits.
 - Non saltare gli hook (`--no-verify`) e non fare push su `main`: tutto passa da una PR.
 

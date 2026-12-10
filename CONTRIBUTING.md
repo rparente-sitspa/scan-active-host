@@ -8,6 +8,7 @@ e Node (versione in `.nvmrc`), che serve solo per gli strumenti di sviluppo.
     nvm use
     npm install       # installa anche gli hook di Git
     dotnet restore
+    dotnet tool restore   # dotnet-ef, per le migrazioni del database
 
 In VS Code installa le estensioni consigliate (C# Dev Kit compreso).
 

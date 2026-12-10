@@ -92,7 +92,7 @@ Il ciclo (`ScanCycle`) usa `IpMonitorDbContext` direttamente. Dipende da quattro
   - Nomi in snake_case come nelle specifiche, tramite una convenzione nel `DbContext`.
 - **Orari:** tutti gli orari sono `DateTime` UTC. `daily_presence.data` è un `DateOnly` calcolato con il fuso del server (`TimeZoneInfo.Local`). Così si rispettano entrambi i requisiti di `storico-ip`: orari univoci e giorno locale.
 - **Indici:**
-  - `ip_addresses(network_id, indirizzo)` univoco;
+  - `ip_addresses(indirizzo)` univoco su tutto il database, più un indice su `network_id`. Un indirizzo ha una sola riga e un solo storico: se un IP lasciato fuori da una rete ristretta viene poi coperto da un'altra rete, la sua riga passa alla rete che lo scansiona;
   - `ping_samples(scan_run_id)` e `ping_samples(ip_id, scan_run_id)`;
   - `daily_presence(ip_id, data)` come chiave primaria;
   - `hostname_history(ip_id, visto_fino_al)`.

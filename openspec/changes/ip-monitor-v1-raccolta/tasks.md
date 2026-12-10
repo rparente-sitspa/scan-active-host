@@ -29,7 +29,7 @@
 
 ## 2. Reti e indirizzi (spec `gestione-reti`)
 
-- [ ] 2.1 Implementare `Cidr`:
+- [x] 2.1 Implementare `Cidr`:
   - parsing IPv4 con normalizzazione all'indirizzo di rete;
   - rifiuto di IPv6 e valori non validi;
   - elenco degli host (esclusi rete e broadcast fino a /30);
@@ -37,11 +37,11 @@
 
   Verificare con i test di parsing, /24, /30, /31, /32 e sovrapposizioni.
 
-- [ ] 2.2 Implementare la validazione delle reti (nome obbligatorio, limite /20, nessuna sovrapposizione con reti esistenti, anche disattivate) e verificare con un test per ogni scenario della spec
+- [x] 2.2 Implementare la validazione delle reti (nome obbligatorio, limite /20, nessuna sovrapposizione con reti esistenti, anche disattivate) e verificare con un test per ogni scenario della spec
 
 ## 3. Database (spec `storico-ip`, `scansione`)
 
-- [ ] 3.1 Definire le entità e `IpMonitorDbContext`:
+- [x] 3.1 Definire le entità e `IpMonitorDbContext`:
   - le sette tabelle di design D8 in snake_case;
   - orari UTC;
   - `DateOnly` per `daily_presence`;
@@ -49,15 +49,15 @@
 
   Verificare con un test che le tabelle e gli indici esistano dopo la migrazione.
 
-- [ ] 3.2 Creare la migrazione iniziale con `dotnet ef migrations add Iniziale` e verificare che `MigrateAsync` su un file nuovo crei lo schema
-- [ ] 3.3 Configurare WAL e `busy_timeout` all'apertura della connessione, e verificare con un test che `PRAGMA journal_mode` restituisca `wal`
-- [ ] 3.4 Implementare `ScanSettings`:
+- [x] 3.2 Creare la migrazione iniziale con `dotnet ef migrations add Iniziale` e verificare che `MigrateAsync` su un file nuovo crei lo schema
+- [x] 3.3 Configurare WAL e `busy_timeout` all'apertura della connessione, e verificare con un test che `PRAGMA journal_mode` restituisca `wal`
+- [x] 3.4 Implementare `ScanSettings`:
   - lettura con i valori predefiniti;
   - scrittura con validazione degli intervalli: intervallo, parallelismo, timeout, tentativi, server DNS, conservazione e finestra delle metriche.
 
   Verificare con i test su primo avvio e valore fuori intervallo.
 
-- [ ] 3.5 Preparare una fixture di test con un database SQLite in un file temporaneo, migrato e cancellato alla fine, e verificare che i test del gruppo 3 la usino
+- [x] 3.5 Preparare una fixture di test con un database SQLite in un file temporaneo, migrato e cancellato alla fine, e verificare che i test del gruppo 3 la usino
 - [ ] 3.6 Implementare `NetworkService` (aggiungi, modifica, attiva, disattiva) sopra il `DbContext`, usando la validazione del task 2.2. Verificare con i test di modifica del CIDR, disattivazione e riattivazione senza duplicati
 
 ## 4. Sonde di rete (spec `scansione`)
