@@ -8,3 +8,13 @@ coverage/
 .vscode/*
 !.vscode/extensions.json
 .claude/settings.local.json
+
+# .NET
+bin/
+obj/
+TestResults/
+.vs/
+*.user
+
+# Dati locali del servizio (database SQLite)
+data/

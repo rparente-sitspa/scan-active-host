@@ -1,0 +1,10 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <ItemGroup>
+    <PackageReference Include="Microsoft.EntityFrameworkCore.Sqlite" />
+    <PackageReference Include="Microsoft.EntityFrameworkCore.Design" PrivateAssets="all" />
+    <PackageReference Include="DnsClient" />
+  </ItemGroup>
+  <ItemGroup>
+    <InternalsVisibleTo Include="IpMonitor.Core.Tests" />
+  </ItemGroup>
+</Project>

@@ -2,12 +2,12 @@
 
 ## 1. Migrazione del repository a .NET
 
-- [ ] 1.1 Rimuovere il prototipo Node (`src/*.js`, `test/*.js`, `bin` e `start` in `package.json`) e verificare con `git status` che non restino file JavaScript dell'app
-- [ ] 1.2 Aggiungere `global.json` (SDK 10.0.405, `rollForward: latestPatch`) e verificare che `dotnet --version` nella cartella restituisca 10.0.405
-- [ ] 1.3 Aggiungere `Directory.Build.props`, `Directory.Packages.props` e `nuget.config` come in design D11, poi verificare con `dotnet restore` che produca `packages.lock.json`
-- [ ] 1.4 Creare `IpMonitor.slnx` con `src/IpMonitor.Core`, `src/IpMonitor.Service` (SDK Web) e `tests/IpMonitor.Core.Tests` (xUnit v3), e verificare che `dotnet build -c Release` passi senza avvisi
-- [ ] 1.5 Aggiornare `.gitignore` (`bin/`, `obj/`, `TestResults/`, `.vs/`, `*.user`, `data/`) e `.editorconfig` (regole C# con indentazione a 4 e stile `dotnet`), e verificare che `dotnet format --verify-no-changes` passi
-- [ ] 1.6 Aggiornare `package.json`:
+- [x] 1.1 Rimuovere il prototipo Node (`src/*.js`, `test/*.js`, `bin` e `start` in `package.json`) e verificare con `git status` che non restino file JavaScript dell'app
+- [x] 1.2 Aggiungere `global.json` (SDK 10.0.405, `rollForward: latestPatch`) e verificare che `dotnet --version` nella cartella restituisca 10.0.405
+- [x] 1.3 Aggiungere `Directory.Build.props`, `Directory.Packages.props` e `nuget.config` come in design D11, poi verificare con `dotnet restore` che produca `packages.lock.json`
+- [x] 1.4 Creare `IpMonitor.slnx` con `src/IpMonitor.Core`, `src/IpMonitor.Service` (SDK Web) e `tests/IpMonitor.Core.Tests` (xUnit v3), e verificare che `dotnet build -c Release` passi senza avvisi
+- [x] 1.5 Aggiornare `.gitignore` (`bin/`, `obj/`, `TestResults/`, `.vs/`, `*.user`, `data/`) e `.editorconfig` (regole C# con indentazione a 4 e stile `dotnet`), e verificare che `dotnet format --verify-no-changes` passi
+- [x] 1.6 Aggiornare `package.json`:
   - nome `ip-monitor`;
   - script `lint`, `format`, `test`, `spec`;
   - rimozione di ESLint, `globals` ed `eslint.config.js`;
