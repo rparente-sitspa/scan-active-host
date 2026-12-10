@@ -1,4 +1,5 @@
 using IpMonitor.Core.Data;
+using IpMonitor.Core.Metrics;
 using IpMonitor.Core.Networking;
 using IpMonitor.Core.Probing;
 using IpMonitor.Core.Scanning;
@@ -30,6 +31,7 @@ public static partial class IpMonitorServices
         services.AddScoped<SettingsService>();
         services.AddScoped<NetworkService>();
         services.AddScoped<ScanCycle>();
+        services.AddScoped<MetricsService>();
 
         // Lo scheduler è anche un singleton, così l'interfaccia web potrà chiedergli "Scansiona ora".
         services.AddSingleton<IScanRunner, ScopedScanRunner>();

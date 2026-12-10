@@ -116,7 +116,7 @@
 
 ## 7. Metriche (spec `metriche-ip`)
 
-- [ ] 7.1 Implementare `MetricsCalculator` come funzione pura:
+- [x] 7.1 Implementare `MetricsCalculator` come funzione pura:
   - ultimo collegamento con i giorni trascorsi;
   - primo collegamento;
   - giorni di presenza su giorni scansionati;
@@ -124,7 +124,7 @@
 
   Verificare con un test per ogni scenario della spec.
 
-- [ ] 7.2 Implementare la query che carica le metriche di tutti gli IP in una sola volta, aggregando `daily_presence` negli ultimi N giorni. Verificare con un test su database che confronti il risultato con `MetricsCalculator`
+- [x] 7.2 Implementare la query che carica le metriche di tutti gli IP in una sola volta, aggregando `daily_presence` negli ultimi N giorni. Verificare con un test su database che confronti il risultato con `MetricsCalculator`
 
 ## 8. Verifica d'insieme
 
@@ -133,7 +133,7 @@
   - IP creati;
   - `127.0.0.1` attivo;
   - campioni e presenza giornaliera presenti.
-- [ ] 8.2 Verificare che `npm run lint`, `npm test` e `npm run spec` siano verdi
+- [x] 8.2 Verificare che `npm run lint`, `npm test` e `npm run spec` siano verdi
 
 ## Workflow follow-up
 
