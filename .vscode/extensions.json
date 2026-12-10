@@ -4,6 +4,7 @@
     "mhutchie.git-graph",
     "dbaeumer.vscode-eslint",
     "esbenp.prettier-vscode",
-    "EditorConfig.EditorConfig"
+    "EditorConfig.EditorConfig",
+    "ms-dotnettools.csdevkit"
   ]
 }

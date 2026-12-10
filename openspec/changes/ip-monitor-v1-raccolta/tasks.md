@@ -15,8 +15,8 @@
 
   Verificare che un commit con un `.cs` formattato male venga corretto dall'hook.
 
-- [ ] 1.7 Fissare `actions/setup-dotnet` v6.1.0 a uno SHA verificato con `git ls-remote`. Aggiornare `ci.yml` (`windows-latest` e i passi di design D11), lasciando il job `verifica`, e verificare la sintassi del workflow con `npx prettier --check`
-- [ ] 1.8 Aggiungere a `dependabot.yml` l'ecosistema `nuget` con cooldown, e a `release-please-config.json` l'`extra-files` per `Directory.Build.props`. Verificare con `npm run lint` che i file siano validi
+- [x] 1.7 Fissare `actions/setup-dotnet` v6.1.0 a uno SHA verificato con `git ls-remote`. Aggiornare `ci.yml` (`windows-latest` e i passi di design D11), lasciando il job `verifica`, e verificare la sintassi del workflow con `npx prettier --check`
+- [x] 1.8 Aggiungere a `dependabot.yml` l'ecosistema `nuget` con cooldown, e a `release-please-config.json` l'`extra-files` per `Directory.Build.props`. Verificare con `npm run lint` che i file siano validi
 - [ ] 1.9 Riscrivere:
   - `README.md`: scopo, requisiti, avvio con `dotnet run`, test;
   - `CONTRIBUTING.md`: preparazione con l'SDK .NET, comandi;
@@ -25,7 +25,7 @@
 
   Verificare che i comandi documentati funzionino come scritti.
 
-- [ ] 1.10 Aggiungere `ms-dotnettools.csdevkit` a `.vscode/extensions.json`
+- [x] 1.10 Aggiungere `ms-dotnettools.csdevkit` a `.vscode/extensions.json`
 
 ## 2. Reti e indirizzi (spec `gestione-reti`)
 

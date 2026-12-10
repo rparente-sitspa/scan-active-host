@@ -22,3 +22,28 @@ updates:
       default-days: 3
     commit-message:
       prefix: ci
+
+  - package-ecosystem: nuget
+    directory: /
+    schedule:
+      interval: weekly
+    cooldown:
+      default-days: 3
+    commit-message:
+      prefix: fix
+      prefix-development: chore
+      include: scope
+    groups:
+      test:
+        patterns:
+          - 'xunit*'
+          - 'Microsoft.Extensions.TimeProvider.Testing'
+      ef-core:
+        patterns:
+          - 'Microsoft.EntityFrameworkCore*'
+    ignore:
+      # Restiamo su .NET 10 LTS: gli aggiornamenti alla 11.x arrivano con un cambio di runtime deciso a mano
+      - dependency-name: 'Microsoft.EntityFrameworkCore*'
+        update-types: ['version-update:semver-major']
+      - dependency-name: 'Microsoft.Extensions.Hosting.WindowsServices'
+        update-types: ['version-update:semver-major']

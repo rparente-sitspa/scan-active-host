@@ -4,11 +4,12 @@ context: |
   Lingua: italiano. Tutti gli artefatti vanno scritti in italiano.
   Mantieni in inglese le intestazioni strutturali di OpenSpec e le parole chiave SHALL/MUST.
 
-  Progetto: ScanActiveHost, strumento da riga di comando che individua gli host attivi
-  in una sottorete IPv4 tentando una connessione TCP su una porta.
-  Stack: Node (versione in .nvmrc), ES module, npm, nessuna dipendenza di produzione.
-  Struttura: logica pura in src/cidr.js, I/O di rete in src/scan.js, CLI in src/cli.js.
-  Test: runner integrato (node --test) in test/*.test.js.
+  Progetto: IP Monitor, servizio Windows che scansiona ogni ora le reti IPv4 configurate
+  (ping ICMP, DNS inverso PTR, cache ARP) e conserva presenza e nomi di ogni IP in SQLite,
+  per individuare le prenotazioni DHCP recuperabili. Legge soltanto: mai scritture su rete, DNS, DHCP.
+  Stack: .NET 10 LTS (SDK in global.json), ASP.NET Core, EF Core con SQLite, xUnit v3.
+  Struttura: src/IpMonitor.Core (dominio, dati, scansione), src/IpMonitor.Service (host),
+  tests/IpMonitor.Core.Tests. npm solo per gli strumenti di sviluppo.
   Regole del repo: vedi CONTRIBUTING.md e CLAUDE.md (Conventional Commits, PR con
   squash merge su main, lint e test verdi, nessun push diretto su main).
 
