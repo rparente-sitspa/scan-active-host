@@ -58,7 +58,7 @@
   Verificare con i test su primo avvio e valore fuori intervallo.
 
 - [x] 3.5 Preparare una fixture di test con un database SQLite in un file temporaneo, migrato e cancellato alla fine, e verificare che i test del gruppo 3 la usino
-- [ ] 3.6 Implementare `NetworkService` (aggiungi, modifica, attiva, disattiva) sopra il `DbContext`, usando la validazione del task 2.2. Verificare con i test di modifica del CIDR, disattivazione e riattivazione senza duplicati
+- [x] 3.6 Implementare `NetworkService` (aggiungi, modifica, attiva, disattiva) sopra il `DbContext`, usando la validazione del task 2.2. Verificare con i test di modifica del CIDR, disattivazione e riattivazione senza duplicati
 
 ## 4. Sonde di rete (spec `scansione`)
 
@@ -76,7 +76,7 @@
 
 ## 5. Ciclo di scansione (spec `scansione`, `storico-ip`)
 
-- [ ] 5.1 Implementare `ScanCycle`:
+- [x] 5.1 Implementare `ScanCycle`:
   - apertura del ciclo in `scan_runs`;
   - reti attive;
   - calcolo di "collegata al server";
@@ -85,12 +85,12 @@
 
   Verificare con sonde finte: 254 IP creati alla prima scansione, nessun duplicato alla seconda, parallelismo mai superato.
 
-- [ ] 5.2 Aggiornare lo stato corrente dell'IP (primo e ultimo collegamento, RTT) e salvare i campioni. Verificare con i test sugli scenari "prima risposta", "risposta successiva" e "nessuna risposta"
-- [ ] 5.3 Leggere i MAC dalla cache ARP, solo per le reti collegate e gli IP che hanno risposto. Verificare con i test sugli scenari MAC trovato, non trovato e rete instradata
-- [ ] 5.4 Eseguire le ricerche PTR per tutti gli IP e aggiornare lo storico dei nomi (apertura, chiusura, cambio, nessun record, errore DNS). Verificare con un test per ogni scenario di `storico-ip`
-- [ ] 5.5 Aggiornare `daily_presence` con il giorno nel fuso del server. Verificare con i test su più cicli nello stesso giorno e su un ciclo alle 23:59, usando `FakeTimeProvider` e un fuso orario fissato nel test
-- [ ] 5.6 Chiudere il ciclo con esito, IP controllati e IP attivi, ed esito "errore" se c'è un'eccezione. Verificare con i test sul ciclo completato e su un ciclo con un errore simulato
-- [ ] 5.7 Cancellare i campioni più vecchi del periodo di conservazione, a blocchi. Verificare con un test che lasci i campioni recenti e mantenga presenza giornaliera, storico dei nomi e cicli
+- [x] 5.2 Aggiornare lo stato corrente dell'IP (primo e ultimo collegamento, RTT) e salvare i campioni. Verificare con i test sugli scenari "prima risposta", "risposta successiva" e "nessuna risposta"
+- [x] 5.3 Leggere i MAC dalla cache ARP, solo per le reti collegate e gli IP che hanno risposto. Verificare con i test sugli scenari MAC trovato, non trovato e rete instradata
+- [x] 5.4 Eseguire le ricerche PTR per tutti gli IP e aggiornare lo storico dei nomi (apertura, chiusura, cambio, nessun record, errore DNS). Verificare con un test per ogni scenario di `storico-ip`
+- [x] 5.5 Aggiornare `daily_presence` con il giorno nel fuso del server. Verificare con i test su più cicli nello stesso giorno e su un ciclo alle 23:59, usando `FakeTimeProvider` e un fuso orario fissato nel test
+- [x] 5.6 Chiudere il ciclo con esito, IP controllati e IP attivi, ed esito "errore" se c'è un'eccezione. Verificare con i test sul ciclo completato e su un ciclo con un errore simulato
+- [x] 5.7 Cancellare i campioni più vecchi del periodo di conservazione, a blocchi. Verificare con un test che lasci i campioni recenti e mantenga presenza giornaliera, storico dei nomi e cicli
 
 ## 6. Pianificazione e host (spec `scansione`)
 
