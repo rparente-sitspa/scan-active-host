@@ -9,8 +9,22 @@
 
 1. Ogni modifica parte da una issue.
 2. Crea un branch breve da `main`: `feat/descrizione` o `fix/descrizione`.
-3. Apri una pull request verso `main` e chiedi una review.
-4. Il merge avviene solo con CI verde e almeno un'approvazione (squash merge).
+3. Per funzionalità e modifiche non banali, descrivi prima il cambiamento con OpenSpec (vedi sotto).
+4. Apri una pull request verso `main` e chiedi una review.
+5. Il merge avviene solo con CI verde e almeno un'approvazione (squash merge).
+
+## Specifiche con OpenSpec
+
+Il comportamento atteso del progetto è descritto in `openspec/specs/`. Ogni modifica non banale
+passa da un change in `openspec/changes/<nome>/` (proposta, design, specifiche, task), che viene
+rivisto nella stessa PR del codice.
+
+    /opsx:propose "<idea>"   # crea il change (in Claude Code)
+    /opsx:apply              # implementa i task
+    /opsx:archive            # aggiorna openspec/specs/ e archivia il change
+
+Senza Claude Code si usa la CLI: `npm install -g @fission-ai/openspec`, poi `openspec list`,
+`openspec validate --all`. Le regole per gli artefatti sono in `openspec/config.yaml`.
 
 ## Messaggi di commit e titoli delle PR
 
