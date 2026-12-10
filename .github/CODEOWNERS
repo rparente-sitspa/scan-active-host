@@ -1,0 +1,6 @@
+# Ogni modifica richiede la review di almeno uno dei responsabili.
+# Aggiungi almeno un collega: nessuno può approvare una propria PR, quindi
+# con un solo responsabile le sue modifiche resterebbero bloccate dal ruleset.
+# Si possono indicare responsabili diversi per cartella, per esempio:
+# /src/ @<collega>
+* @rparente-sitspa
