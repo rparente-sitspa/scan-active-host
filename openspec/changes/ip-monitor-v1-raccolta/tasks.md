@@ -17,7 +17,7 @@
 
 - [x] 1.7 Fissare `actions/setup-dotnet` v6.1.0 a uno SHA verificato con `git ls-remote`. Aggiornare `ci.yml` (`windows-latest` e i passi di design D11), lasciando il job `verifica`, e verificare la sintassi del workflow con `npx prettier --check`
 - [x] 1.8 Aggiungere a `dependabot.yml` l'ecosistema `nuget` con cooldown, e a `release-please-config.json` l'`extra-files` per `Directory.Build.props`. Verificare con `npm run lint` che i file siano validi
-- [ ] 1.9 Riscrivere:
+- [x] 1.9 Riscrivere:
   - `README.md`: scopo, requisiti, avvio con `dotnet run`, test;
   - `CONTRIBUTING.md`: preparazione con l'SDK .NET, comandi;
   - `CLAUDE.md`: struttura .NET e regole;
@@ -94,16 +94,16 @@
 
 ## 6. Pianificazione e host (spec `scansione`)
 
-- [ ] 6.1 Implementare `ScanScheduler`:
+- [x] 6.1 Implementare `ScanScheduler`:
   - primo ciclo entro un minuto dall'avvio;
   - ciclo successivo all'inizio del precedente più l'intervallo, riletto a ogni giro;
   - nessuna sovrapposizione.
 
   Verificare con i test basati su `FakeTimeProvider` per l'intervallo predefinito, l'intervallo modificato e un ciclo più lungo dell'intervallo.
 
-- [ ] 6.2 Implementare la richiesta di scansione immediata (`Channel` con capacità 1, rifiuto con "ciclo già in corso") e verificare con i test sugli scenari della spec
-- [ ] 6.3 All'avvio, segnare come "interrotto" i cicli rimasti senza fine, e verificare con un test
-- [ ] 6.4 Configurare `Program.cs`:
+- [x] 6.2 Implementare la richiesta di scansione immediata (`Channel` con capacità 1, rifiuto con "ciclo già in corso") e verificare con i test sugli scenari della spec
+- [x] 6.3 All'avvio, segnare come "interrotto" i cicli rimasti senza fine, e verificare con un test
+- [x] 6.4 Configurare `Program.cs`:
   - migrazioni all'avvio;
   - `UseWindowsService`;
   - registrazione delle dipendenze;
@@ -128,7 +128,7 @@
 
 ## 8. Verifica d'insieme
 
-- [ ] 8.1 Avviare il servizio in sviluppo sulla rete di prova `127.0.0.0/30` con un intervallo di 5 minuti. Verificare nel database:
+- [x] 8.1 Avviare il servizio in sviluppo sulla rete di prova `127.0.0.0/30` con un intervallo di 5 minuti. Verificare nel database:
   - un ciclo con esito "ok";
   - IP creati;
   - `127.0.0.1` attivo;

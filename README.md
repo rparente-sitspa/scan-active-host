@@ -21,9 +21,11 @@ prossime versioni (vedi `openspec/changes/`).
     npm install
     dotnet run --project src/IpMonitor.Service
 
-Il database viene creato in `data/ipmonitor.db`. In sviluppo le reti da scansionare si leggono da
-`src/IpMonitor.Service/appsettings.Development.json`. Il servizio risponde su
-http://localhost:5080/health.
+Il database viene creato in `src/IpMonitor.Service/data/ipmonitor.db` (percorso in `appsettings.json`,
+relativo alla cartella dell'applicazione). Al primo avvio in sviluppo viene creata la rete di prova
+`127.0.0.0/30`, definita in `src/IpMonitor.Service/appsettings.Development.json`; il primo ciclo parte
+dopo circa 10 secondi. Il servizio ascolta solo su http://localhost:5080 (`/health`): finché non c'è
+il login, non va esposto in rete.
 
 ## Test
 
