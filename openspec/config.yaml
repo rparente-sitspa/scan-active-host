@@ -19,7 +19,7 @@ rules:
     - Se cambia il formato dell'output o le opzioni della CLI, segnalalo come breaking change
   tasks:
     - Ogni task di codice ha un task di test corrispondente
-    - L'ultimo task è sempre "npm run lint e npm test verdi"
+    - L'ultimo task è sempre "npm run lint, npm test e npm run spec verdi"
 
 operations:
   apply:

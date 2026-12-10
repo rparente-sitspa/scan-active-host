@@ -23,8 +23,9 @@ rivisto nella stessa PR del codice.
     /opsx:apply              # implementa i task
     /opsx:archive            # aggiorna openspec/specs/ e archivia il change
 
-Senza Claude Code si usa la CLI: `npm install -g @fission-ai/openspec`, poi `openspec list`,
-`openspec validate --all`. Le regole per gli artefatti sono in `openspec/config.yaml`.
+La CLI è una dipendenza di sviluppo: `npx openspec list` mostra i change aperti e
+`npm run spec` valida change e specifiche in modalità strict, come fa la CI.
+Le regole per gli artefatti sono in `openspec/config.yaml`.
 
 ## Messaggi di commit e titoli delle PR
 
@@ -42,3 +43,4 @@ Con lo squash merge, il titolo della PR diventa il commit su `main` e decide la 
 
     npm run lint
     npm test
+    npm run spec
