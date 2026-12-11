@@ -1,6 +1,75 @@
 @page "/"
 @model IpMonitor.Service.Pages.IndexModel
+@inject ServerTime Ora
 @{
     ViewData["Title"] = "Riepilogo";
+    var ultima = Model.Riepilogo.UltimaScansione;
+    var titoli = new Dictionary<SummaryCount, string>
+    {
+        [SummaryCount.Totali] = "IP totali",
+        [SummaryCount.Attivi7Giorni] = "Attivi negli ultimi 7 giorni",
+        [SummaryCount.NonVistiDaOltre30] = "Non visti da più di 30 giorni",
+        [SummaryCount.NonVistiDaOltre90] = "Non visti da più di 90 giorni",
+        [SummaryCount.MaiVisti] = "Mai visti",
+    };
 }
 <h1>Riepilogo</h1>
+
+<p>Ultima scansione: @ultima.Describe(Ora)</p>
+@if (ultima.Ferma)
+{
+    <p class="avviso attenzione" role="alert">
+        Le scansioni sembrano ferme: l'ultimo ciclo è iniziato più del doppio dell'intervallo impostato fa.
+        Controlla che il servizio sia in esecuzione.
+    </p>
+}
+
+@if (Model.Riepilogo.Reti.Count == 0)
+{
+    <p class="avviso">
+        Nessuna rete configurata.
+        @if (User.IsInRole(Roles.Amministratore))
+        {
+            <a href="/reti">Aggiungi una rete</a>
+        }
+    </p>
+}
+else
+{
+    <table>
+        <thead>
+            <tr>
+                <th>Rete</th>
+                <th>CIDR</th>
+                <th>Attiva</th>
+                @foreach (var conteggio in SummaryService.Counts)
+                {
+                    <th class="numero">@titoli[conteggio]</th>
+                }
+            </tr>
+        </thead>
+        <tbody>
+            @foreach (var rete in Model.Riepilogo.Reti)
+            {
+                <tr>
+                    <td>@rete.Nome</td>
+                    <td class="mono">@rete.Cidr</td>
+                    <td>@(rete.Attiva ? "sì" : "no")</td>
+                    @foreach (var conteggio in SummaryService.Counts)
+                    {
+                        <td class="numero">
+                            @if (rete[conteggio] == 0)
+                            {
+                                @:0
+                            }
+                            else
+                            {
+                                <a href="/ip?@SummaryService.FilterFor(rete.Id, conteggio).ToQuery()">@rete[conteggio]</a>
+                            }
+                        </td>
+                    }
+                </tr>
+            }
+        </tbody>
+    </table>
+}

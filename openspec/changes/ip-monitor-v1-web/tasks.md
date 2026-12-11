@@ -93,13 +93,13 @@
 
 ## 4. Elenco IP e riepilogo (spec `elenco-ip`, `riepilogo-reti`)
 
-- [ ] 4.1 Scrivere i test di `IpListFilter.Parse` e `ToQuery`:
+- [x] 4.1 Scrivere i test di `IpListFilter.Parse` e `ToQuery`:
   - andata e ritorno di ogni parametro di design D3;
   - valori non validi ignorati.
 
   Poi implementarlo e verificare che i test passino.
 
-- [ ] 4.2 Scrivere i test di `IpListService` con SQLite reale e `FakeTimeProvider`. Devono coprire:
+- [x] 4.2 Scrivere i test di `IpListService` con SQLite reale e `FakeTimeProvider`. Devono coprire:
   - colonne e valori mancanti ("mai visto", "n.d.");
   - IP di reti disattivate presenti;
   - filtro per una o più reti;
@@ -113,7 +113,7 @@
 
   Poi implementarlo come in design D2 e verificare che i test passino.
 
-- [ ] 4.3 Scrivere i test di `CsvWriter` e `IpListColumns`:
+- [x] 4.3 Scrivere i test di `CsvWriter` e `IpListColumns`:
   - BOM, `;`, CRLF;
   - virgolette dove servono;
   - apostrofo davanti a `=`, `+`, `-`, `@`, tabulazione e ritorno a capo;
@@ -121,8 +121,8 @@
 
   Poi implementarli come in design D4 e verificare che i test passino.
 
-- [ ] 4.4 Scrivere il test di prestazioni con tratto `Prestazioni`: 1.000 IP e 180 giorni di presenza, elenco senza filtri, con un filtro combinato e CSV, ciascuno sotto i 2 secondi. Verificare che passi in locale
-- [ ] 4.5 Scrivere i test di `SummaryService`:
+- [x] 4.4 Scrivere il test di prestazioni con tratto `Prestazioni`: 1.000 IP e 180 giorni di presenza, elenco senza filtri, con un filtro combinato e CSV, ciascuno sotto i 2 secondi. Verificare che passi in locale
+- [x] 4.5 Scrivere i test di `SummaryService`:
   - conteggi per rete dello scenario della spec (5 IP);
   - soglia esatta dei 7 giorni;
   - rete disattivata;
@@ -132,7 +132,7 @@
   Poi implementarlo e verificare che i test passino.
 
 - [x] 4.6 Scrivere i test di `ServerTime`: conversione UTC→fuso del server con ora legale (12:00 UTC del 15/07/2026 → 14:00 a Roma) e formato `dd/MM/yyyy HH:mm`. Poi implementarlo e verificare che i test passino
-- [ ] 4.7 Scrivere i test di integrazione:
+- [x] 4.7 Scrivere i test di integrazione:
   - `/` mostra i conteggi con i link all'elenco filtrato;
   - `/ip` applica i filtri dall'indirizzo e indica il numero di righe;
   - `/ip/esporta` restituisce `text/csv` con il nome `ip-monitor-AAAAMMGG-HHmm.csv` e le stesse righe della pagina.
