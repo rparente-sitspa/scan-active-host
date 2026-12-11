@@ -15,7 +15,14 @@ public interface IScanControl
 {
     bool IsRunning { get; }
 
-    ScanRequestResult RequestImmediateScan();
+    /// <summary>Chiede un ciclo subito, sulle reti indicate oppure, con null, su tutte le reti attive.</summary>
+    ScanRequestResult RequestImmediateScan(IReadOnlyCollection<int>? networkIds);
+
+    /// <summary>
+    /// Esegue un'operazione mentre nessun ciclo è in corso, impedendo che ne parta uno a metà.
+    /// Restituisce false, senza eseguirla, se un ciclo è in corso.
+    /// </summary>
+    Task<bool> TryRunExclusiveAsync(Func<CancellationToken, Task> action, CancellationToken cancellationToken);
 }
 
 /// <summary>
@@ -29,8 +36,11 @@ public sealed partial class ScanScheduler(IScanRunner runner, TimeProvider time,
     /// <summary>Ogni quanto, durante l'attesa, si rilegge l'intervallo: una modifica vale senza riavvio.</summary>
     public static readonly TimeSpan SettingsRefresh = TimeSpan.FromMinutes(1);
 
-    private readonly Channel<bool> _requests = Channel.CreateBounded<bool>(
+    private readonly Channel<ScanRequest> _requests = Channel.CreateBounded<ScanRequest>(
         new BoundedChannelOptions(1) { FullMode = BoundedChannelFullMode.DropWrite });
+
+    /// <summary>Tenuto per tutto un ciclo e per le operazioni esclusive, come l'eliminazione di un ciclo.</summary>
+    private readonly SemaphoreSlim _cycleLock = new(1, 1);
 
     private volatile bool _running;
 
@@ -39,16 +49,41 @@ public sealed partial class ScanScheduler(IScanRunner runner, TimeProvider time,
 
     public bool IsRunning => _running;
 
-    /// <summary>Avvia subito un ciclo completo, se non ce n'è già uno in corso.</summary>
-    public ScanRequestResult RequestImmediateScan()
+    /// <summary>Avvia subito un ciclo, se non ce n'è già uno in corso.</summary>
+    public ScanRequestResult RequestImmediateScan(IReadOnlyCollection<int>? networkIds)
     {
         if (_running)
         {
             return ScanRequestResult.AlreadyRunning;
         }
 
-        _requests.Writer.TryWrite(true);
+        _requests.Writer.TryWrite(new ScanRequest(networkIds?.ToArray()));
         return ScanRequestResult.Accepted;
+    }
+
+    public async Task<bool> TryRunExclusiveAsync(Func<CancellationToken, Task> action, CancellationToken cancellationToken)
+    {
+        ArgumentNullException.ThrowIfNull(action);
+        if (!await _cycleLock.WaitAsync(TimeSpan.Zero, cancellationToken).ConfigureAwait(false))
+        {
+            return false;
+        }
+
+        try
+        {
+            await action(cancellationToken).ConfigureAwait(false);
+            return true;
+        }
+        finally
+        {
+            _cycleLock.Release();
+        }
+    }
+
+    public override void Dispose()
+    {
+        _cycleLock.Dispose();
+        base.Dispose();
     }
 
     protected override async Task ExecuteAsync(CancellationToken stoppingToken)
@@ -65,10 +100,10 @@ public sealed partial class ScanScheduler(IScanRunner runner, TimeProvider time,
                 if (Now < nextStart)
                 {
                     var wait = nextStart - Now < SettingsRefresh ? nextStart - Now : SettingsRefresh;
-                    if (await WaitAsync(wait, stoppingToken).ConfigureAwait(false))
+                    if (await WaitAsync(wait, stoppingToken).ConfigureAwait(false) is { } request)
                     {
                         LogManualCycle();
-                        await RunCycleAsync(stoppingToken).ConfigureAwait(false);
+                        await RunCycleAsync(request.NetworkIds, stoppingToken).ConfigureAwait(false);
                         lastCycleEnd = Now;
                     }
 
@@ -84,8 +119,8 @@ public sealed partial class ScanScheduler(IScanRunner runner, TimeProvider time,
                 }
 
                 var start = Now;
-                _requests.Reader.TryRead(out _); // una richiesta arrivata adesso è soddisfatta da questo ciclo
-                await RunCycleAsync(stoppingToken).ConfigureAwait(false);
+                _requests.Reader.TryRead(out _); // una richiesta arrivata adesso è soddisfatta da questo ciclo, che scansiona tutto
+                await RunCycleAsync(null, stoppingToken).ConfigureAwait(false);
                 lastPlannedStart = start;
                 lastCycleEnd = Now;
                 nextStart = ScanPlanner.AfterCycle(start, await runner.GetIntervalAsync(stoppingToken).ConfigureAwait(false), lastCycleEnd);
@@ -100,12 +135,13 @@ public sealed partial class ScanScheduler(IScanRunner runner, TimeProvider time,
 
     private DateTime Now => time.GetUtcNow().UtcDateTime;
 
-    private async Task RunCycleAsync(CancellationToken stoppingToken)
+    private async Task RunCycleAsync(IReadOnlyCollection<int>? networkIds, CancellationToken stoppingToken)
     {
+        await _cycleLock.WaitAsync(stoppingToken).ConfigureAwait(false);
         _running = true;
         try
         {
-            await runner.RunCycleAsync(stoppingToken).ConfigureAwait(false);
+            await runner.RunCycleAsync(networkIds, stoppingToken).ConfigureAwait(false);
         }
         catch (Exception ex) when (ex is not OperationCanceledException)
         {
@@ -115,11 +151,12 @@ public sealed partial class ScanScheduler(IScanRunner runner, TimeProvider time,
         finally
         {
             _running = false;
+            _cycleLock.Release();
         }
     }
 
-    /// <summary>Attende la scadenza oppure una richiesta di scansione immediata; true se è arrivata una richiesta.</summary>
-    private async Task<bool> WaitAsync(TimeSpan wait, CancellationToken stoppingToken)
+    /// <summary>Attende la scadenza oppure una richiesta di scansione immediata; restituisce la richiesta, se è arrivata.</summary>
+    private async Task<ScanRequest?> WaitAsync(TimeSpan wait, CancellationToken stoppingToken)
     {
         using var cts = CancellationTokenSource.CreateLinkedTokenSource(stoppingToken);
         var delay = Task.Delay(wait, time, cts.Token);
@@ -128,8 +165,11 @@ public sealed partial class ScanScheduler(IScanRunner runner, TimeProvider time,
         await Task.WhenAny(delay, request).ConfigureAwait(false);
         await cts.CancelAsync().ConfigureAwait(false);
         stoppingToken.ThrowIfCancellationRequested();
-        return _requests.Reader.TryRead(out _);
+        return _requests.Reader.TryRead(out var received) ? received : null;
     }
+
+    /// <summary>Una richiesta di scansione immediata: NetworkIds null vuol dire tutte le reti attive.</summary>
+    private sealed record ScanRequest(IReadOnlyCollection<int>? NetworkIds);
 
     [LoggerMessage(Level = LogLevel.Information, Message = "Scansione immediata richiesta")]
     private partial void LogManualCycle();

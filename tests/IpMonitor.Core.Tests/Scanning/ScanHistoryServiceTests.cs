@@ -2,6 +2,7 @@ using IpMonitor.Core.Data;
 using IpMonitor.Core.Scanning;
 using IpMonitor.Core.Settings;
 using IpMonitor.Core.Tests.Inventory;
+using Microsoft.Extensions.Logging.Abstractions;
 
 namespace IpMonitor.Core.Tests.Scanning;
 
@@ -17,7 +18,29 @@ public class ScanHistoryServiceTests
     private static async Task<ScanHistoryPage> PaginaAsync(Scenario s, int pagina = 1)
     {
         await using var db = s.Database.CreateContext();
-        return await new ScanHistoryService(db, new SettingsService(db)).LoadAsync(pagina, TestContext.Current.CancellationToken);
+        return await Servizio(s, db).LoadAsync(pagina, TestContext.Current.CancellationToken);
+    }
+
+    internal static ScanHistoryService Servizio(Scenario s, IpMonitorDbContext db, IScanControl? scansioni = null) =>
+        new(db, new SettingsService(db), scansioni ?? new FakeScanControl(), s.Time, Scenario.Fuso, NullLogger<ScanHistoryService>.Instance);
+
+    private static async Task<ScanRunDetail?> DettaglioAsync(Scenario s, int ciclo)
+    {
+        await using var db = s.Database.CreateContext();
+        return await Servizio(s, db).LoadDetailAsync(ciclo, TestContext.Current.CancellationToken);
+    }
+
+    /// <summary>Un ciclo concluso con le reti registrate e i campioni indicati.</summary>
+    private static async Task<int> CicloConCampioniAsync(Scenario s, DateTime inizio, int[] reti, params (int IpId, bool Riuscito, double? Rtt)[] campioni)
+    {
+        await using var db = s.Database.CreateContext();
+        var ciclo = Ciclo(inizio);
+        db.ScanRuns.Add(ciclo);
+        await db.SaveChangesAsync(TestContext.Current.CancellationToken);
+        db.ScanRunNetworks.AddRange(reti.Select(r => new ScanRunNetwork { ScanRunId = ciclo.Id, NetworkId = r }));
+        db.PingSamples.AddRange(campioni.Select(c => new PingSample { ScanRunId = ciclo.Id, IpId = c.IpId, Riuscito = c.Riuscito, RttMs = c.Rtt }));
+        await db.SaveChangesAsync(TestContext.Current.CancellationToken);
+        return ciclo.Id;
     }
 
     private static ScanRun Ciclo(DateTime inizio, int minuti = 2) =>
@@ -130,5 +153,97 @@ public class ScanHistoryServiceTests
 
         Assert.IsType<ScanGapEntry>(prima[^1]);
         Assert.Equal(50, prima.OfType<ScanRunEntry>().Count());
+    }
+
+    // --- Reti dei cicli e dettaglio (spec amministrazione)
+
+    [Fact]
+    public async Task Lo_storico_mostra_le_reti_registrate_oppure_ricavate_dai_campioni()
+    {
+        await using var s = await Scenario.CreateAsync();
+        var uffici = await s.ReteAsync("Uffici", "10.0.0.0/28");
+        var server = await s.ReteAsync("Server", "10.0.1.0/30");
+        var ip = await s.IpAsync(uffici, "10.0.0.1", 0);
+        var adesso = Scenario.Adesso.UtcDateTime;
+        var registrato = await CicloConCampioniAsync(s, adesso, [uffici, server]);
+        var ricavato = await CicloConCampioniAsync(s, adesso.AddHours(-1), [], (ip, true, 1));
+        var senzaDati = await CicloConCampioniAsync(s, adesso.AddHours(-2), []);
+
+        var cicli = (await PaginaAsync(s)).Righe.OfType<ScanRunEntry>().ToDictionary(c => c.Id);
+
+        Assert.Equal(["Server", "Uffici"], cicli[registrato].Reti);
+        Assert.Equal(["Uffici"], cicli[ricavato].Reti);
+        Assert.Empty(cicli[senzaDati].Reti);
+    }
+
+    [Fact]
+    public async Task Il_dettaglio_mostra_le_reti_e_gli_ip_in_ordine_di_indirizzo()
+    {
+        await using var s = await Scenario.CreateAsync();
+        var uffici = await s.ReteAsync("Uffici", "10.0.0.0/28");
+        var server = await s.ReteAsync("Server", "10.0.1.0/30");
+        var tre = await s.IpAsync(uffici, "10.0.0.3", 0);
+        var uno = await s.IpAsync(uffici, "10.0.0.1", null);
+        var dieci = await s.IpAsync(uffici, "10.0.0.10", 0);
+        var srv = await s.IpAsync(server, "10.0.1.1", 0);
+        var id = await CicloConCampioniAsync(
+            s, Scenario.Adesso.UtcDateTime.AddDays(-1), [uffici, server], (tre, true, 2.5), (uno, false, null), (dieci, true, 4), (srv, true, 1));
+
+        var dettaglio = Assert.IsType<ScanRunDetail>(await DettaglioAsync(s, id));
+
+        Assert.Equal(["Server", "Uffici"], dettaglio.Ciclo.Reti);
+        Assert.Equal(
+            [("Server", 1, 1), ("Uffici", 3, 2)],
+            dettaglio.Reti.Select(r => (r.Nome, r.Controllati, r.Risposte)));
+        Assert.Equal(
+            [("10.0.0.1", false, null), ("10.0.0.3", true, 2.5), ("10.0.0.10", true, 4), ("10.0.1.1", true, 1)],
+            dettaglio.Ip.Select(i => (i.Indirizzo, i.Riuscito, i.RttMs)));
+        Assert.Equal("Uffici", dettaglio.Ip[0].Rete);
+        Assert.False(dettaglio.CampioniScaduti);
+        Assert.True(dettaglio.Eliminabile);
+    }
+
+    [Fact]
+    public async Task Una_rete_registrata_senza_campioni_compare_con_zero_controllati()
+    {
+        await using var s = await Scenario.CreateAsync();
+        var uffici = await s.ReteAsync("Uffici", "10.0.0.0/28");
+        var id = await CicloConCampioniAsync(s, Scenario.Adesso.UtcDateTime, [uffici]);
+
+        var rete = Assert.Single(Assert.IsType<ScanRunDetail>(await DettaglioAsync(s, id)).Reti);
+
+        Assert.Equal(("Uffici", 0, 0), (rete.Nome, rete.Controllati, rete.Risposte));
+    }
+
+    [Fact]
+    public async Task Il_dettaglio_di_un_ciclo_oltre_la_conservazione_dice_che_i_campioni_sono_scaduti()
+    {
+        await using var s = await Scenario.CreateAsync();
+        var id = await CicloConCampioniAsync(s, Scenario.Adesso.UtcDateTime.AddDays(-200), []);
+
+        var dettaglio = Assert.IsType<ScanRunDetail>(await DettaglioAsync(s, id));
+
+        Assert.True(dettaglio.CampioniScaduti);
+        Assert.False(dettaglio.Eliminabile);
+        Assert.Empty(dettaglio.Ip);
+        Assert.Equal((254, 40), (dettaglio.Ciclo.IpControllati, dettaglio.Ciclo.IpAttivi));
+    }
+
+    [Fact]
+    public async Task Un_ciclo_in_corso_non_si_puo_eliminare()
+    {
+        await using var s = await Scenario.CreateAsync();
+        await CicliAsync(s, new ScanRun { Inizio = Scenario.Adesso.UtcDateTime });
+        var id = Assert.IsType<ScanRunEntry>(Assert.Single((await PaginaAsync(s)).Righe)).Id;
+
+        Assert.False(Assert.IsType<ScanRunDetail>(await DettaglioAsync(s, id)).Eliminabile);
+    }
+
+    [Fact]
+    public async Task Il_dettaglio_di_un_ciclo_inesistente_e_null()
+    {
+        await using var s = await Scenario.CreateAsync();
+
+        Assert.Null(await DettaglioAsync(s, 42));
     }
 }

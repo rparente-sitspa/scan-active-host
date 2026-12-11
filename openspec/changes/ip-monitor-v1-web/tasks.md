@@ -213,7 +213,7 @@
 ## 7. Dati per home e scansioni per rete (design D10, D16, D17)
 
 - [x] 7.1 Aggiungere le entità `UserHomeNetwork` e `ScanRunNetwork` con i test di schema (chiavi composte, FK con cascata, colonne). Creare la migrazione `HomeEScansioniPerRete` con il comando di `CLAUDE.md` e verificare che i test di schema passino
-- [x] 7.2 Scrivere i test di `NetworkUsageService` con gli scenari della spec `riepilogo-reti` (IP usati e liberi):
+- [x] 7.2 Scrivere i test di `NetworkUsage` con gli scenari della spec `riepilogo-reti` (IP usati e liberi):
   - /24 con IP visti 2, 180 e 181 giorni fa: 2 usati e 252 liberi;
   - "In uso" mai visto conta come usato, "Liberato" visto ieri come libero;
   - rete senza IP raccolti: 254 liberi;
@@ -264,7 +264,7 @@
 
 ## 9. Scansioni per rete, dettaglio ed eliminazione (spec `scansione`, `storico-ip`, `amministrazione`)
 
-- [ ] 9.1 Scrivere i test di `ScanCycle` e `ScanScheduler`:
+- [x] 9.1 Scrivere i test di `ScanCycle` e `ScanScheduler`:
   - richiesta immediata con una rete: solo i suoi indirizzi scansionati e una riga in `scan_run_networks`;
   - rete scelta disattivata prima dell'avvio esclusa;
   - richiesta senza reti e ciclo pianificato su tutte le reti attive;
@@ -272,7 +272,7 @@
 
   Poi estendere `IScanControl`, scheduler e ciclo come in design D17 e verificare che i test passino.
 
-- [ ] 9.2 Scrivere i test del dettaglio di un ciclo in `ScanHistoryService`:
+- [x] 9.2 Scrivere i test del dettaglio di un ciclo in `ScanHistoryService`:
   - per rete controllati e risposte, per IP esito e RTT in ordine di indirizzo;
   - reti dello storico, comprese quelle ricavate dai campioni per i cicli vecchi;
   - campioni scaduti;
@@ -280,7 +280,7 @@
 
   Poi implementarlo come in design D18 e verificare che i test passino.
 
-- [ ] 9.3 Scrivere i test dell'eliminazione con gli scenari della spec `storico-ip`:
+- [x] 9.3 Scrivere i test dell'eliminazione con gli scenari della spec `storico-ip`:
   - ultimo collegamento e RTT tornati al ciclo precedente;
   - presenza giornaliera scalata e riga a zero cancellata;
   - unica risposta che riporta a "mai visto";
@@ -292,7 +292,7 @@
 
   Poi implementarlo come in design D18 e verificare che i test passino.
 
-- [ ] 9.4 Scrivere i test di integrazione di `/scansioni`, `/scansioni/{id}` e `/scansioni/{id}/elimina`:
+- [x] 9.4 Scrivere i test di integrazione di `/scansioni`, `/scansioni/{id}` e `/scansioni/{id}/elimina`:
   - caselle delle reti attive e "Tutte le reti attive";
   - reti passate allo scheduler finto e messaggio "Scegli almeno una rete";
   - storico con le reti e il link al dettaglio;

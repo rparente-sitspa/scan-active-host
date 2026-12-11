@@ -37,7 +37,7 @@ public sealed class ScanCycleTests : IAsyncLifetime
         return await new NetworkService(db, _time).AddAsync(nome, cidr, null, Ct);
     }
 
-    private async Task<ScanRun> ScansionaAsync(DateTimeOffset? quando = null)
+    private async Task<ScanRun> ScansionaAsync(DateTimeOffset? quando = null, IReadOnlyCollection<int>? reti = null)
     {
         if (quando is { } q)
         {
@@ -46,7 +46,7 @@ public sealed class ScanCycleTests : IAsyncLifetime
 
         await using var db = _database.CreateContext();
         var ciclo = new ScanCycle(db, _pinger, _dns, _arp, _interfacce, _time, s_fuso, NullLogger<ScanCycle>.Instance);
-        return await ciclo.RunAsync(Ct);
+        return await ciclo.RunAsync(reti, Ct);
     }
 
     private async Task<IpAddress> IpAsync(string indirizzo)
@@ -116,6 +116,58 @@ public sealed class ScanCycleTests : IAsyncLifetime
         await ScansionaAsync(Ora(10, 11));
         Assert.Equal(2, await ConDbAsync(db => db.IpAddresses.CountAsync(Ct)));
         Assert.Equal(idPrima, (await IpAsync("10.100.9.1")).Id);
+    }
+
+    private async Task<int[]> RetiDelCicloAsync(int ciclo) =>
+        await ConDbAsync(db => db.ScanRunNetworks.Where(r => r.ScanRunId == ciclo).OrderBy(r => r.NetworkId).Select(r => r.NetworkId).ToArrayAsync(Ct));
+
+    [Fact]
+    public async Task Il_ciclo_completo_registra_tutte_le_reti_attive()
+    {
+        var uffici = await AggiungiReteAsync("Uffici", "10.100.2.0/30");
+        var server = await AggiungiReteAsync("Server", "10.100.3.0/30");
+        var ospiti = await AggiungiReteAsync("Ospiti", "10.100.9.0/30");
+        await using (var db = _database.CreateContext())
+        {
+            await new NetworkService(db, _time).SetActiveAsync(ospiti.Id, false, Ct);
+        }
+
+        var ciclo = await ScansionaAsync(Ora(10, 9));
+
+        Assert.Equal(4, ciclo.IpControllati);
+        Assert.Equal([uffici.Id, server.Id], await RetiDelCicloAsync(ciclo.Id));
+    }
+
+    [Fact]
+    public async Task Il_ciclo_su_reti_scelte_scansiona_solo_quelle()
+    {
+        await AggiungiReteAsync("Uffici", "10.100.2.0/24");
+        var server = await AggiungiReteAsync("Server", "10.100.3.0/24");
+
+        var ciclo = await ScansionaAsync(Ora(10, 9), [server.Id]);
+
+        Assert.Equal(254, ciclo.IpControllati);
+        Assert.Equal(254, _pinger.Chiamate);
+        var campionati = await ConDbAsync(db => db.PingSamples.Where(p => p.ScanRunId == ciclo.Id)
+            .Select(p => db.IpAddresses.Single(i => i.Id == p.IpId).NetworkId).Distinct().ToListAsync(Ct));
+        Assert.Equal([server.Id], campionati);
+        Assert.Equal([server.Id], await RetiDelCicloAsync(ciclo.Id));
+    }
+
+    [Fact]
+    public async Task Una_rete_scelta_ma_disattivata_prima_dell_avvio_resta_esclusa()
+    {
+        var uffici = await AggiungiReteAsync("Uffici", "10.100.2.0/30");
+        var magazzino = await AggiungiReteAsync("Magazzino", "10.100.4.0/30");
+        await using (var db = _database.CreateContext())
+        {
+            await new NetworkService(db, _time).SetActiveAsync(magazzino.Id, false, Ct);
+        }
+
+        var ciclo = await ScansionaAsync(Ora(10, 9), [uffici.Id, magazzino.Id]);
+
+        Assert.Equal(2, ciclo.IpControllati);
+        Assert.Equal([uffici.Id], await RetiDelCicloAsync(ciclo.Id));
     }
 
     [Fact]

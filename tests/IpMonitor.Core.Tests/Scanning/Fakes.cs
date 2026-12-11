@@ -1,6 +1,7 @@
 using System.Net;
 using IpMonitor.Core.Networking;
 using IpMonitor.Core.Probing;
+using IpMonitor.Core.Scanning;
 
 namespace IpMonitor.Core.Tests.Scanning;
 
@@ -84,4 +85,25 @@ public sealed class FakeInterfaces : ILocalInterfaces
     public List<string> Indirizzi { get; } = [];
 
     public IReadOnlyList<uint> GetIpv4Addresses() => Indirizzi.ConvertAll(Ipv4.Parse);
+}
+
+/// <summary>Scheduler finto: dice se un ciclo è in corso ed esegue le operazioni esclusive solo quando non lo è.</summary>
+public sealed class FakeScanControl : IScanControl
+{
+    public bool IsRunning { get; set; }
+
+    public ScanRequestResult RequestImmediateScan(IReadOnlyCollection<int>? networkIds) =>
+        IsRunning ? ScanRequestResult.AlreadyRunning : ScanRequestResult.Accepted;
+
+    public async Task<bool> TryRunExclusiveAsync(Func<CancellationToken, Task> action, CancellationToken cancellationToken)
+    {
+        ArgumentNullException.ThrowIfNull(action);
+        if (IsRunning)
+        {
+            return false;
+        }
+
+        await action(cancellationToken);
+        return true;
+    }
 }

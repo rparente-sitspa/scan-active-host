@@ -1,6 +1,7 @@
 using IpMonitor.Core.Data;
 using Microsoft.Data.Sqlite;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.EntityFrameworkCore.Diagnostics;
 
 namespace IpMonitor.Core.Tests;
 
@@ -27,8 +28,8 @@ public sealed class TestDatabase : IAsyncDisposable
         return database;
     }
 
-    public IpMonitorDbContext CreateContext() =>
-        new(new DbContextOptionsBuilder<IpMonitorDbContext>().UseIpMonitorSqlite(ConnectionString).Options);
+    public IpMonitorDbContext CreateContext(params IInterceptor[] interceptors) =>
+        new(new DbContextOptionsBuilder<IpMonitorDbContext>().UseIpMonitorSqlite(ConnectionString).AddInterceptors(interceptors).Options);
 
     public ValueTask DisposeAsync()
     {

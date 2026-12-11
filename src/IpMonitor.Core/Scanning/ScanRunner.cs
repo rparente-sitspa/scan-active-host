@@ -9,7 +9,8 @@ public interface IScanRunner
 {
     Task MarkInterruptedAsync(CancellationToken cancellationToken);
 
-    Task RunCycleAsync(CancellationToken cancellationToken);
+    /// <summary>Un ciclo sulle reti indicate, se ancora attive, oppure con null su tutte le reti attive.</summary>
+    Task RunCycleAsync(IReadOnlyCollection<int>? networkIds, CancellationToken cancellationToken);
 
     Task<TimeSpan> GetIntervalAsync(CancellationToken cancellationToken);
 }
@@ -24,10 +25,10 @@ public sealed class ScopedScanRunner(IServiceScopeFactory scopes) : IScanRunner
         await ScanRunMaintenance.MarkInterruptedAsync(db, cancellationToken).ConfigureAwait(false);
     }
 
-    public async Task RunCycleAsync(CancellationToken cancellationToken)
+    public async Task RunCycleAsync(IReadOnlyCollection<int>? networkIds, CancellationToken cancellationToken)
     {
         await using var scope = scopes.CreateAsyncScope();
-        await scope.ServiceProvider.GetRequiredService<ScanCycle>().RunAsync(cancellationToken).ConfigureAwait(false);
+        await scope.ServiceProvider.GetRequiredService<ScanCycle>().RunAsync(networkIds, cancellationToken).ConfigureAwait(false);
     }
 
     public async Task<TimeSpan> GetIntervalAsync(CancellationToken cancellationToken)

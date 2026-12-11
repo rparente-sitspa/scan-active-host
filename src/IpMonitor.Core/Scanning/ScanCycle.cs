@@ -31,7 +31,11 @@ public sealed partial class ScanCycle(
 
     private sealed record Observation(PingResult Ping, DnsLookupResult Dns);
 
-    public async Task<ScanRun> RunAsync(CancellationToken cancellationToken)
+    /// <summary>Un ciclo su tutte le reti attive.</summary>
+    public Task<ScanRun> RunAsync(CancellationToken cancellationToken) => RunAsync(null, cancellationToken);
+
+    /// <summary>Un ciclo sulle reti indicate che sono ancora attive; con null, su tutte le reti attive.</summary>
+    public async Task<ScanRun> RunAsync(IReadOnlyCollection<int>? networkIds, CancellationToken cancellationToken)
     {
         var settings = await new SettingsService(db).LoadAsync(cancellationToken).ConfigureAwait(false);
         var run = new ScanRun { Inizio = time.GetUtcNow().UtcDateTime };
@@ -41,7 +45,7 @@ public sealed partial class ScanCycle(
 
         try
         {
-            var targets = await PrepareTargetsAsync(run.Inizio, cancellationToken).ConfigureAwait(false);
+            var targets = await PrepareTargetsAsync(run, networkIds, cancellationToken).ConfigureAwait(false);
             var observations = await ObserveAsync(targets, settings, cancellationToken).ConfigureAwait(false);
             var arpTable = targets.Any(t => t.Connected) ? arp.Read() : new Dictionary<uint, string>();
 
@@ -70,18 +74,27 @@ public sealed partial class ScanCycle(
     }
 
     /// <summary>
-    /// Reti attive, rete collegata al server e un record per ogni host. Un indirizzo ha una sola riga:
-    /// se era di un'altra rete passa a quella che ora lo scansiona, con tutto il suo storico.
+    /// Reti attive (tra quelle scelte, se indicate), rete collegata al server e un record per ogni host.
+    /// Un indirizzo ha una sola riga: se era di un'altra rete passa a quella che ora lo scansiona, con tutto il suo storico.
+    /// Le reti scansionate restano registrate con il ciclo.
     /// </summary>
-    private async Task<List<Target>> PrepareTargetsAsync(DateTime now, CancellationToken cancellationToken)
+    private async Task<List<Target>> PrepareTargetsAsync(ScanRun run, IReadOnlyCollection<int>? networkIds, CancellationToken cancellationToken)
     {
         var local = localInterfaces.GetIpv4Addresses();
-        var networks = await db.Networks.Where(n => n.Attiva).ToListAsync(cancellationToken).ConfigureAwait(false);
+        var query = db.Networks.Where(n => n.Attiva);
+        if (networkIds is not null)
+        {
+            var chosen = networkIds.ToList();
+            query = query.Where(n => chosen.Contains(n.Id));
+        }
+
+        var networks = await query.OrderBy(n => n.Id).ToListAsync(cancellationToken).ConfigureAwait(false);
         var existing = await db.IpAddresses.ToDictionaryAsync(i => (uint)i.IndirizzoNum, cancellationToken).ConfigureAwait(false);
 
         var targets = new List<Target>();
         foreach (var network in networks)
         {
+            db.ScanRunNetworks.Add(new ScanRunNetwork { ScanRunId = run.Id, NetworkId = network.Id });
             var cidr = Cidr.Parse(network.Cidr);
             network.CollegataAlServer = local.Any(cidr.Contains);
 
@@ -99,7 +112,7 @@ public sealed partial class ScanCycle(
         }
 
         await db.SaveChangesAsync(cancellationToken).ConfigureAwait(false);
-        LogTargets(targets.Count, networks.Count, now);
+        LogTargets(targets.Count, networks.Count, run.Inizio);
         return targets;
     }
 

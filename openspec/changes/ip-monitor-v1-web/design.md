@@ -37,11 +37,10 @@ Vincoli che guidano le scelte:
 Le pagine sono Razor Pages in `IpMonitor.Service/Pages`. Ogni pagina chiama un servizio del Core che restituisce un modello già pronto:
 
 - `IpListService`: elenco filtrato e ordinato;
-- `SummaryService`: riepilogo;
+- `SummaryService`: riepilogo e tab Reti, con gli IP usati e liberi di ogni rete calcolati da `NetworkUsage` (D16);
 - `IpDetailService`: dettaglio;
 - `UserService`: utenti e password;
 - `IpStatusService`: stato manuale;
-- `NetworkUsageService`: IP usati e liberi per rete, per la home e il tab Reti (D16);
 - `HomeNetworksService`: reti scelte per la home di ogni utente (D16);
 - `ScanHistoryService`: storico, dettaglio ed eliminazione dei cicli (D18).
 
@@ -231,7 +230,7 @@ I test di prestazioni (1.000 IP con 180 giorni) stanno nei test del Core, su `Ip
 
 ### D16. Home: uso delle reti e scelta per utente
 
-`NetworkUsageService` calcola per ogni rete gli IP usati dalle righe di `IpListService.LoadAllAsync` (D2):
+`NetworkUsage.Compute`, un calcolo senza database, conta per ogni rete gli IP usati dalle righe di `IpListService.LoadAllAsync` (D2). `SummaryService` lo usa per ogni rete, e la home e il tab Reti leggono il risultato dal riepilogo:
 
 - una riga conta se l'indirizzo sta nel CIDR attuale della rete;
 - è usata se lo stato è "In uso", oppure se `GiorniFa <= 180` e lo stato non è "Liberato";
@@ -251,7 +250,7 @@ La pagina `/home/reti` è un modulo con una casella per rete, aperto a ogni uten
 
 ### D17. Scansione immediata su reti scelte
 
-`IScanControl.RequestImmediateScan` riceve un insieme facoltativo di id di rete; `null` significa tutte le reti attive. Lo scheduler conserva la richiesta in attesa e la passa a `IScanRunner.RunAsync`. Il ciclo pianificato passa sempre `null`.
+`IScanControl.RequestImmediateScan` riceve un insieme facoltativo di id di rete; `null` significa tutte le reti attive. Lo scheduler conserva la richiesta in attesa e la passa a `IScanRunner.RunCycleAsync`. Il ciclo pianificato passa sempre `null`.
 
 `ScanCycle` filtra le reti attive con l'insieme ricevuto, al momento dell'avvio: una rete disattivata nel frattempo resta esclusa. Il ciclo scrive in `scan_run_networks` le reti effettivamente scansionate.
 

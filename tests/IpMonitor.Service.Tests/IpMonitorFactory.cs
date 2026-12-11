@@ -82,7 +82,7 @@ public sealed class IpMonitorFactory : WebApplicationFactory<Program>
     {
         public Task MarkInterruptedAsync(CancellationToken cancellationToken) => Task.CompletedTask;
 
-        public Task RunCycleAsync(CancellationToken cancellationToken) => Task.CompletedTask;
+        public Task RunCycleAsync(IReadOnlyCollection<int>? networkIds, CancellationToken cancellationToken) => Task.CompletedTask;
 
         public Task<TimeSpan> GetIntervalAsync(CancellationToken cancellationToken) => Task.FromResult(TimeSpan.FromHours(1));
     }
@@ -93,16 +93,31 @@ public sealed class FakeScanControl : IScanControl
 {
     public bool IsRunning { get; set; }
 
-    public int Richieste { get; private set; }
+    public int Richieste => Reti.Count;
 
-    public ScanRequestResult RequestImmediateScan()
+    /// <summary>Le reti di ogni richiesta accettata: null per tutte le reti attive.</summary>
+    public List<int[]?> Reti { get; } = [];
+
+    public ScanRequestResult RequestImmediateScan(IReadOnlyCollection<int>? networkIds)
     {
         if (IsRunning)
         {
             return ScanRequestResult.AlreadyRunning;
         }
 
-        Richieste++;
+        Reti.Add(networkIds?.Order().ToArray());
         return ScanRequestResult.Accepted;
+    }
+
+    public async Task<bool> TryRunExclusiveAsync(Func<CancellationToken, Task> action, CancellationToken cancellationToken)
+    {
+        ArgumentNullException.ThrowIfNull(action);
+        if (IsRunning)
+        {
+            return false;
+        }
+
+        await action(cancellationToken);
+        return true;
     }
 }

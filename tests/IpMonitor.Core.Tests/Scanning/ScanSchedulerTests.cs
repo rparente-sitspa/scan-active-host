@@ -98,7 +98,7 @@ public sealed class ScanSchedulerTests : IAsyncLifetime
         _time.Advance(TimeSpan.FromMinutes(70)); // scade l'intervallo mentre il ciclo è ancora in corso
         await Task.Delay(100, TestContext.Current.CancellationToken);
         Assert.Single(_runner.Inizi);
-        Assert.Equal(ScanRequestResult.AlreadyRunning, _scheduler.RequestImmediateScan());
+        Assert.Equal(ScanRequestResult.AlreadyRunning, _scheduler.RequestImmediateScan(null));
 
         _runner.Sblocca();
         await AttendiCheAspettiAsync();
@@ -117,7 +117,7 @@ public sealed class ScanSchedulerTests : IAsyncLifetime
         await AvanzaAsync(TimeSpan.FromMinutes(1));
         await AvanzaAsync(TimeSpan.FromMinutes(20));
 
-        Assert.Equal(ScanRequestResult.Accepted, _scheduler.RequestImmediateScan());
+        Assert.Equal(ScanRequestResult.Accepted, _scheduler.RequestImmediateScan(null));
         await AttendiCheAspettiAsync();
 
         Assert.Equal(2, _runner.Inizi.Count);
@@ -128,6 +128,69 @@ public sealed class ScanSchedulerTests : IAsyncLifetime
         Assert.Equal(TimeSpan.FromHours(1), _runner.Inizi[2] - _runner.Inizi[0]);
     }
 
+    [Fact]
+    public async Task La_scansione_immediata_passa_le_reti_scelte_e_il_ciclo_pianificato_tutte()
+    {
+        await AvanzaAsync(TimeSpan.FromMinutes(1));
+
+        Assert.Equal(ScanRequestResult.Accepted, _scheduler.RequestImmediateScan([7]));
+        await AttendiCheAspettiAsync();
+        await AvanzaAsync(TimeSpan.FromMinutes(60));
+
+        Assert.Equal(3, _runner.Reti.Count);
+        Assert.Null(_runner.Reti[0]);
+        Assert.Equal([7], Assert.IsType<int[]>(_runner.Reti[1]));
+        Assert.Null(_runner.Reti[2]);
+    }
+
+    [Fact]
+    public async Task La_scansione_immediata_senza_reti_scansiona_tutte_le_reti_attive()
+    {
+        Assert.Equal(ScanRequestResult.Accepted, _scheduler.RequestImmediateScan(null));
+        await AttendiCheAspettiAsync();
+
+        Assert.Null(Assert.Single(_runner.Reti));
+    }
+
+    [Fact]
+    public async Task Un_operazione_esclusiva_parte_solo_senza_un_ciclo_in_corso()
+    {
+        var eseguite = 0;
+        Assert.True(await _scheduler.TryRunExclusiveAsync(_ => { eseguite++; return Task.CompletedTask; }, TestContext.Current.CancellationToken));
+        Assert.Equal(1, eseguite);
+
+        _runner.Blocca();
+        _time.Advance(TimeSpan.FromMinutes(1));
+        await _runner.AttendiInizioAsync();
+
+        Assert.False(await _scheduler.TryRunExclusiveAsync(_ => { eseguite++; return Task.CompletedTask; }, TestContext.Current.CancellationToken));
+        Assert.Equal(1, eseguite);
+    }
+
+    [Fact]
+    public async Task Un_ciclo_aspetta_che_finisca_l_operazione_esclusiva()
+    {
+        var sblocca = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+        var iniziata = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+        var operazione = _scheduler.TryRunExclusiveAsync(
+            async ct =>
+            {
+                iniziata.SetResult();
+                await sblocca.Task.WaitAsync(ct);
+            },
+            TestContext.Current.CancellationToken);
+        await iniziata.Task.WaitAsync(s_attesa, TestContext.Current.CancellationToken);
+
+        Assert.Equal(ScanRequestResult.Accepted, _scheduler.RequestImmediateScan(null));
+        await Task.Delay(100, TestContext.Current.CancellationToken);
+        Assert.Empty(_runner.Inizi);
+
+        sblocca.SetResult();
+        Assert.True(await operazione);
+        await AttendiCheAspettiAsync();
+        Assert.Single(_runner.Inizi);
+    }
+
     private sealed class FakeRunner(FakeTimeProvider time) : IScanRunner
     {
         private readonly Lock _lock = new();
@@ -136,6 +199,9 @@ public sealed class ScanSchedulerTests : IAsyncLifetime
         private int _inCorso;
 
         public List<DateTimeOffset> Inizi { get; } = [];
+
+        /// <summary>Le reti passate a ogni ciclo: null per tutte le reti attive.</summary>
+        public List<int[]?> Reti { get; } = [];
 
         public int Interrotti { get; private set; }
 
@@ -155,11 +221,12 @@ public sealed class ScanSchedulerTests : IAsyncLifetime
             return Task.CompletedTask;
         }
 
-        public async Task RunCycleAsync(CancellationToken cancellationToken)
+        public async Task RunCycleAsync(IReadOnlyCollection<int>? networkIds, CancellationToken cancellationToken)
         {
             lock (_lock)
             {
                 Inizi.Add(time.GetUtcNow());
+                Reti.Add(networkIds?.ToArray());
                 MassimoContemporanei = Math.Max(MassimoContemporanei, ++_inCorso);
             }
 

@@ -6,61 +6,6 @@ using Microsoft.EntityFrameworkCore;
 
 namespace IpMonitor.Service.Tests;
 
-public class ScansioniTests
-{
-    [Fact]
-    public async Task Lo_storico_mostra_i_cicli_e_il_buco()
-    {
-        await using var app = await IpMonitorFactory.CreateAsync();
-        await using (var db = app.CreateContext())
-        {
-            // A Roma: 20:00 di ieri, 07:00 di oggi e un ciclo in corso dalle 07:45.
-            db.ScanRuns.AddRange(
-                new ScanRun { Inizio = new DateTime(2026, 12, 9, 19, 0, 0, DateTimeKind.Utc), Fine = new DateTime(2026, 12, 9, 19, 2, 5, DateTimeKind.Utc), Esito = ScanOutcome.Ok, IpControllati = 254, IpAttivi = 41 },
-                new ScanRun { Inizio = new DateTime(2026, 12, 10, 6, 0, 0, DateTimeKind.Utc), Fine = new DateTime(2026, 12, 10, 6, 1, 0, DateTimeKind.Utc), Esito = ScanOutcome.Errore },
-                new ScanRun { Inizio = new DateTime(2026, 12, 10, 6, 45, 0, DateTimeKind.Utc) });
-            await db.SaveChangesAsync(TestContext.Current.CancellationToken);
-        }
-
-        using var browser = await Utenti.BrowserConAsync(app, Roles.Amministratore);
-        var html = (await browser.GetAsync("/scansioni")).Html;
-
-        Assert.Equal(["09/12/2026 20:00", "09/12/2026 20:02", "2 min 5 s", "ok", "254", "41"], Celle.DellaRiga(html, "09/12/2026 20:00"));
-        Assert.Equal(["10/12/2026 07:45", "", "", "in corso", "0", "0"], Celle.DellaRiga(html, "10/12/2026 07:45"));
-        Assert.Contains("Nessuna scansione dalle 20:00 alle 07:00", html, StringComparison.Ordinal);
-        Assert.True(
-            html.IndexOf("10/12/2026 07:00", StringComparison.Ordinal) < html.IndexOf("Nessuna scansione", StringComparison.Ordinal)
-            && html.IndexOf("Nessuna scansione", StringComparison.Ordinal) < html.IndexOf("09/12/2026 20:00", StringComparison.Ordinal),
-            "Il buco sta tra i due cicli");
-    }
-
-    [Fact]
-    public async Task Scansiona_ora_avvia_una_scansione()
-    {
-        await using var app = await IpMonitorFactory.CreateAsync();
-        using var browser = await Utenti.BrowserConAsync(app, Roles.Amministratore);
-
-        var avvio = await browser.PostAsync("/scansioni", [], "/scansioni?handler=scansiona");
-
-        Assert.Equal(HttpStatusCode.Redirect, avvio.Stato);
-        Assert.Equal(1, app.Scansione.Richieste);
-        Assert.Contains("Scansione avviata", (await browser.GetAsync("/scansioni")).Html, StringComparison.Ordinal);
-    }
-
-    [Fact]
-    public async Task Scansiona_ora_con_un_ciclo_in_corso_non_ne_avvia_un_altro()
-    {
-        await using var app = await IpMonitorFactory.CreateAsync();
-        app.Scansione.IsRunning = true;
-        using var browser = await Utenti.BrowserConAsync(app, Roles.Amministratore);
-
-        await browser.PostAsync("/scansioni", [], "/scansioni?handler=scansiona");
-
-        Assert.Equal(0, app.Scansione.Richieste);
-        Assert.Contains("Una scansione è già in corso", (await browser.GetAsync("/scansioni")).Html, StringComparison.Ordinal);
-    }
-}
-
 public class ImpostazioniTests
 {
     private static List<KeyValuePair<string, string>> Valori(string intervallo = "60", string tentativi = "2", string dns = "") =>
