@@ -45,5 +45,5 @@ updates:
       # Restiamo su .NET 10 LTS: gli aggiornamenti alla 11.x arrivano con un cambio di runtime deciso a mano
       - dependency-name: 'Microsoft.EntityFrameworkCore*'
         update-types: ['version-update:semver-major']
-      - dependency-name: 'Microsoft.Extensions.Hosting.WindowsServices'
+      - dependency-name: 'Microsoft.Extensions.*'
         update-types: ['version-update:semver-major']
