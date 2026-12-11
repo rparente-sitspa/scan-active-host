@@ -18,7 +18,7 @@ public static class IpListColumns
     [
         new("Indirizzo", IpListSort.Indirizzo),
         new("Rete", IpListSort.Rete),
-        new("Nome DNS", IpListSort.Nome),
+        new("Nome", IpListSort.Nome),
         new("MAC", IpListSort.Mac),
         new("Ultimo collegamento", IpListSort.UltimoVisto),
         new("Giorni fa", IpListSort.GiorniFa),
@@ -58,8 +58,21 @@ public static class IpListColumns
     public static string Rate(double? percent) =>
         percent is { } p ? string.Create(CultureInfo.InvariantCulture, $"{Math.Round(p, MidpointRounding.AwayFromZero):0}%") : NotAvailable;
 
-    public static byte[] ToCsv(IEnumerable<IpRow> rows, ServerTime time) =>
-        CsvWriter.Write([.. All.Select(c => c.Titolo)], rows.Select(r => Values(r, time)));
+    /// <summary>Posizione del nome tra le colonne: nel CSV gli segue la colonna "Nome DNS".</summary>
+    private static readonly int s_nameIndex = All.ToList().FindIndex(c => c.Ordina == IpListSort.Nome);
+
+    /// <summary>Le colonne della pagina più "Nome DNS" dopo il nome, perché il nome impostato a mano può nasconderlo.</summary>
+    public static byte[] ToCsv(IEnumerable<IpRow> rows, ServerTime time)
+    {
+        List<string> headers = [.. All.Select(c => c.Titolo)];
+        headers.Insert(s_nameIndex + 1, "Nome DNS");
+        return CsvWriter.Write(headers, rows.Select(r =>
+        {
+            List<string> values = [.. Values(r, time)];
+            values.Insert(s_nameIndex + 1, r.NomeDns ?? string.Empty);
+            return (IReadOnlyList<string>)values;
+        }));
+    }
 
     /// <summary>Nome del file esportato, con data e ora del server: ip-monitor-AAAAMMGG-HHmm.csv.</summary>
     public static string ExportFileName(ServerTime time)

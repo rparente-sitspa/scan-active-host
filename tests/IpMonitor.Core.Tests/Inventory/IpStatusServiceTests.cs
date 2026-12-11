@@ -97,6 +97,83 @@ public class IpStatusServiceTests
         Assert.Equal(IpState.InUso, (await LeggiAsync(s, ip)).Stato);
     }
 
+    private static async Task<IpStatusSaveResult> SalvaConNomeAsync(Scenario s, int ipId, IpState? stato, string? nome, string? nota, string utente)
+    {
+        await using var db = s.Database.CreateContext();
+        return await new IpStatusService(db, s.Time).SaveAsync(ipId, stato, nome, nota, utente, TestContext.Current.CancellationToken);
+    }
+
+    [Fact]
+    public async Task Salva_il_nome_impostato_con_autore_e_data()
+    {
+        await using var s = await Scenario.CreateAsync();
+        var ip = await s.IpAsync(await s.ReteAsync("Uffici", "10.100.2.0/24"), "10.100.2.15", 0, "pc-015.sit.local");
+
+        Assert.Equal(IpStatusSaveResult.Salvato, await SalvaConNomeAsync(s, ip, null, "  PC Rossi contabilità ", null, "mrossi"));
+
+        Assert.Equal(
+            new IpStatusInfo(null, null, "mrossi", Scenario.Adesso.UtcDateTime) { Nome = "PC Rossi contabilità" },
+            await LeggiAsync(s, ip));
+    }
+
+    [Fact]
+    public async Task Cambiare_solo_il_nome_aggiorna_autore_e_data()
+    {
+        await using var s = await Scenario.CreateAsync();
+        var ip = await s.IpAsync(await s.ReteAsync("Uffici", "10.100.2.0/24"), "10.100.2.15", 0);
+        await SalvaConNomeAsync(s, ip, IpState.InUso, "PC Rossi", "nota", "lbianchi");
+        s.Time.Advance(TimeSpan.FromDays(1));
+
+        Assert.Equal(IpStatusSaveResult.NessunaModifica, await SalvaConNomeAsync(s, ip, IpState.InUso, "PC Rossi ", "nota", "mrossi"));
+        Assert.Equal(IpStatusSaveResult.Salvato, await SalvaConNomeAsync(s, ip, IpState.InUso, "PC Bianchi", "nota", "mrossi"));
+
+        var stato = await LeggiAsync(s, ip);
+        Assert.Equal(("PC Bianchi", "mrossi", Scenario.Adesso.UtcDateTime.AddDays(1)), (stato.Nome, stato.ModificatoDa, stato.ModificatoIl));
+    }
+
+    [Theory]
+    [InlineData("")]
+    [InlineData("   ")]
+    [InlineData(null)]
+    public async Task Un_nome_vuoto_torna_al_nome_dns(string? vuoto)
+    {
+        await using var s = await Scenario.CreateAsync();
+        var ip = await s.IpAsync(await s.ReteAsync("Uffici", "10.100.2.0/24"), "10.100.2.15", 0);
+        await SalvaConNomeAsync(s, ip, null, "PC Rossi", null, "mrossi");
+
+        Assert.Equal(IpStatusSaveResult.Salvato, await SalvaConNomeAsync(s, ip, null, vuoto, null, "mrossi"));
+
+        Assert.Null((await LeggiAsync(s, ip)).Nome);
+    }
+
+    [Fact]
+    public async Task Il_salvataggio_senza_nome_conserva_il_nome_impostato()
+    {
+        await using var s = await Scenario.CreateAsync();
+        var ip = await s.IpAsync(await s.ReteAsync("Uffici", "10.100.2.0/24"), "10.100.2.15", 0);
+        await SalvaConNomeAsync(s, ip, null, "PC Rossi", null, "mrossi");
+
+        await SalvaAsync(s, ip, IpState.InUso, null, "mrossi");
+
+        Assert.Equal("PC Rossi", (await LeggiAsync(s, ip)).Nome);
+    }
+
+    [Fact]
+    public async Task Un_nome_troppo_lungo_viene_rifiutato_e_non_cambia_nulla()
+    {
+        await using var s = await Scenario.CreateAsync();
+        var ip = await s.IpAsync(await s.ReteAsync("Uffici", "10.100.2.0/24"), "10.100.2.15", 0);
+        await SalvaConNomeAsync(s, ip, IpState.InUso, "PC Rossi", "breve", "lbianchi");
+
+        Assert.Equal(IpStatusSaveResult.Salvato, await SalvaConNomeAsync(s, ip, IpState.InUso, new string('x', 255), "breve", "mrossi"));
+        var errore = await Assert.ThrowsAsync<IpStatusValidationException>(
+            () => SalvaConNomeAsync(s, ip, IpState.Liberato, new string('y', 256), "altra", "mrossi"));
+
+        Assert.Equal("Il nome può avere al massimo 255 caratteri: ne ha 256.", errore.Message);
+        var stato = await LeggiAsync(s, ip);
+        Assert.Equal((IpState.InUso, new string('x', 255), "breve"), (stato.Stato, stato.Nome, stato.Nota));
+    }
+
     [Fact]
     public async Task Un_ip_inesistente_non_si_puo_modificare()
     {

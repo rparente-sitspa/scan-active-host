@@ -122,9 +122,10 @@ public class DettaglioIpTests
         var pagina = await browser.GetAsync($"/ip/{id}");
         Assert.DoesNotContain("name=\"Stato\"", pagina.Html, StringComparison.Ordinal);
         Assert.DoesNotContain("name=\"Nota\"", pagina.Html, StringComparison.Ordinal);
+        Assert.DoesNotContain("name=\"Nome\"", pagina.Html, StringComparison.Ordinal);
 
         // Il token del modulo di uscita vale anche qui: il rifiuto deve venire dal ruolo, non dal token.
-        var modifica = await browser.PostAsync($"/ip/{id}", ("Stato", "liberato"), ("Nota", "x"));
+        var modifica = await browser.PostAsync($"/ip/{id}", ("Stato", "liberato"), ("Nome", "Intruso"), ("Nota", "x"));
 
         Assert.Equal(HttpStatusCode.Forbidden, modifica.Stato);
         await using var db = app.CreateContext();
@@ -143,5 +144,77 @@ public class DettaglioIpTests
 
         Assert.DoesNotContain("<script>alert(1)</script>", html, StringComparison.Ordinal);
         Assert.Contains("&lt;script&gt;alert(1)&lt;/script&gt;", html, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public async Task Il_nome_impostato_compare_nel_dettaglio_e_nell_elenco_e_si_puo_togliere()
+    {
+        await using var app = await IpMonitorFactory.CreateAsync();
+        var id = await IpDiProvaAsync(app);
+        using var browser = await Utenti.BrowserConAsync(app, Roles.Amministratore, "mrossi");
+
+        Assert.Contains("name=\"Nome\" value=\"\"", (await browser.GetAsync($"/ip/{id}")).Html, StringComparison.Ordinal);
+        var salvataggio = await browser.PostAsync($"/ip/{id}", ("Stato", ""), ("Nome", "PC Rossi contabilità"), ("Nota", ""));
+
+        Assert.Equal(HttpStatusCode.Redirect, salvataggio.Stato);
+        var dettaglio = (await browser.GetAsync($"/ip/{id}")).Html;
+        Assert.Contains("<dd>PC Rossi contabilità <span class=\"tenue\">(pc-new.sit.local)</span></dd>", dettaglio, StringComparison.Ordinal);
+        Assert.Contains("name=\"Nome\" value=\"PC Rossi contabilità\"", dettaglio, StringComparison.Ordinal);
+        Assert.Contains("modificato da mrossi", dettaglio, StringComparison.Ordinal);
+        var elenco = (await browser.GetAsync("/ip")).Html;
+        Assert.Contains("PC Rossi contabilità", elenco, StringComparison.Ordinal);
+        Assert.DoesNotContain("pc-new.sit.local", elenco, StringComparison.Ordinal);
+
+        await browser.PostAsync($"/ip/{id}", ("Stato", ""), ("Nome", "  "), ("Nota", ""));
+
+        Assert.Contains("<dd>pc-new.sit.local</dd>", (await browser.GetAsync($"/ip/{id}")).Html, StringComparison.Ordinal);
+        Assert.Contains("pc-new.sit.local", (await browser.GetAsync("/ip")).Html, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public async Task Senza_nome_dns_lo_dice_tra_parentesi()
+    {
+        await using var app = await IpMonitorFactory.CreateAsync();
+        var uffici = await Dati.ReteAsync(app, "Uffici", "10.100.2.0/24");
+        var id = await Dati.IpAsync(app, uffici, "10.100.2.40", 0);
+        using var browser = await Utenti.BrowserConAsync(app, Roles.Amministratore);
+
+        await browser.PostAsync($"/ip/{id}", ("Stato", ""), ("Nome", "Stampante 2° piano"), ("Nota", ""));
+
+        Assert.Contains("<dd>Stampante 2° piano <span class=\"tenue\">(nessun nome DNS)</span></dd>", (await browser.GetAsync($"/ip/{id}")).Html, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public async Task Un_nome_troppo_lungo_viene_rifiutato_e_resta_nel_modulo()
+    {
+        await using var app = await IpMonitorFactory.CreateAsync();
+        var id = await IpDiProvaAsync(app);
+        using var browser = await Utenti.BrowserConAsync(app, Roles.Amministratore);
+        var lungo = new string('x', 256);
+
+        var pagina = await browser.PostAsync($"/ip/{id}", ("Stato", "in_uso"), ("Nome", lungo), ("Nota", "nota"));
+
+        Assert.Equal(HttpStatusCode.OK, pagina.Stato);
+        Assert.Contains("Il nome può avere al massimo 255 caratteri: ne ha 256.", pagina.Html, StringComparison.Ordinal);
+        Assert.Contains($"value=\"{lungo}\"", pagina.Html, StringComparison.Ordinal);
+        await using var db = app.CreateContext();
+        Assert.Empty(db.IpStatuses);
+    }
+
+    [Fact]
+    public async Task Il_nome_e_mostrato_come_testo()
+    {
+        await using var app = await IpMonitorFactory.CreateAsync();
+        var id = await IpDiProvaAsync(app);
+        using var browser = await Utenti.BrowserConAsync(app, Roles.Amministratore);
+
+        await browser.PostAsync($"/ip/{id}", ("Stato", ""), ("Nome", "<b>pc</b>"), ("Nota", ""));
+
+        foreach (var pagina in new[] { $"/ip/{id}", "/ip" })
+        {
+            var html = (await browser.GetAsync(pagina)).Html;
+            Assert.DoesNotContain("<b>pc</b>", html, StringComparison.Ordinal);
+            Assert.Contains("&lt;b&gt;pc&lt;/b&gt;", html, StringComparison.Ordinal);
+        }
     }
 }

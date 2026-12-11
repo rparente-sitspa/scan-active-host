@@ -116,6 +116,7 @@ public partial class IpMonitorDbContext(DbContextOptions<IpMonitorDbContext> opt
             e.HasKey(s => s.IpId);
             e.Property(s => s.Stato).HasMaxLength(20);
             e.Property(s => s.Nota).HasMaxLength(1000);
+            e.Property(s => s.Nome).HasMaxLength(255);
             e.Property(s => s.ModificatoDa).HasMaxLength(100);
             e.HasOne<IpAddress>().WithOne().HasForeignKey<IpStatus>(s => s.IpId).OnDelete(DeleteBehavior.Cascade);
         });

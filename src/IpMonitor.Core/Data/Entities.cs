@@ -183,6 +183,9 @@ public class IpStatus
 
     public string? Nota { get; set; }
 
+    /// <summary>Nome dato all'IP dall'amministratore; prevale sul nome DNS. Null: si usa il nome DNS.</summary>
+    public string? Nome { get; set; }
+
     /// <summary>Nome dell'utente come testo: resta leggibile anche se l'utente viene disattivato.</summary>
     public required string ModificatoDa { get; set; }
 

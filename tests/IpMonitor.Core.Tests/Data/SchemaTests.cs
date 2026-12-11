@@ -32,7 +32,7 @@ public class SchemaTests
     [InlineData("hostname_history", new[] { "id", "ip_id", "hostname", "visto_dal", "visto_fino_al" })]
     [InlineData("settings", new[] { "chiave", "valore" })]
     [InlineData("users", new[] { "id", "utente", "utente_normalizzato", "hash_password", "ruolo", "attivo", "deve_cambiare_password", "tentativi_falliti", "bloccato_fino_al", "security_stamp", "creato_il" })]
-    [InlineData("ip_status", new[] { "ip_id", "stato", "nota", "modificato_da", "modificato_il" })]
+    [InlineData("ip_status", new[] { "ip_id", "stato", "nota", "modificato_da", "modificato_il", "nome" })]
     [InlineData("user_home_networks", new[] { "user_id", "network_id" })]
     [InlineData("scan_run_networks", new[] { "scan_run_id", "network_id" })]
     public async Task Le_colonne_seguono_le_specifiche(string tabella, string[] colonne)

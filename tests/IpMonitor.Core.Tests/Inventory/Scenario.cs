@@ -47,7 +47,8 @@ internal sealed class Scenario : IAsyncDisposable
         string? nome = null,
         string? mac = null,
         IEnumerable<(int GiorniFa, int Scansioni, int Risposte)>? presenza = null,
-        IpState? stato = null)
+        IpState? stato = null,
+        string? nomeImpostato = null)
     {
         await using var db = Database.CreateContext();
         DateTime? visto = vistoGiorniFa is { } g ? Adesso.UtcDateTime.AddDays(-g) : null;
@@ -71,9 +72,9 @@ internal sealed class Scenario : IAsyncDisposable
             db.DailyPresence.Add(new DailyPresence { IpId = ip.Id, Data = Oggi.AddDays(-giorniFa), Scansioni = scansioni, Risposte = risposte });
         }
 
-        if (stato is not null)
+        if (stato is not null || nomeImpostato is not null)
         {
-            db.IpStatuses.Add(new IpStatus { IpId = ip.Id, Stato = stato, ModificatoDa = "test", ModificatoIl = Adesso.UtcDateTime });
+            db.IpStatuses.Add(new IpStatus { IpId = ip.Id, Stato = stato, Nome = nomeImpostato, ModificatoDa = "test", ModificatoIl = Adesso.UtcDateTime });
         }
 
         await db.SaveChangesAsync(TestContext.Current.CancellationToken);

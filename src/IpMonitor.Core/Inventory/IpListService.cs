@@ -20,7 +20,11 @@ public sealed record IpRow
 
     public required bool ReteAttiva { get; init; }
 
+    /// <summary>Il nome mostrato: quello impostato a mano, se c'è, altrimenti il nome DNS corrente.</summary>
     public string? Nome { get; init; }
+
+    /// <summary>Il nome DNS corrente, anche quando è nascosto da un nome impostato a mano.</summary>
+    public string? NomeDns { get; init; }
 
     public string? Mac { get; init; }
 
@@ -81,9 +85,9 @@ public sealed class IpListService(IpMonitorDbContext db, MetricsService metrics,
             .ToDictionary(kv => kv.Key, kv => kv.Value.MetricsWindowDays);
         var byIp = await metrics.LoadAllAsync(windows, cancellationToken).ConfigureAwait(false);
 
-        var states = await db.IpStatuses.AsNoTracking()
-            .Where(s => s.Stato != null)
-            .ToDictionaryAsync(s => s.IpId, s => s.Stato, cancellationToken)
+        var manual = await db.IpStatuses.AsNoTracking()
+            .Where(s => s.Stato != null || s.Nome != null)
+            .ToDictionaryAsync(s => s.IpId, s => (s.Stato, s.Nome), cancellationToken)
             .ConfigureAwait(false);
 
         var ips = await db.IpAddresses.AsNoTracking()
@@ -103,6 +107,7 @@ public sealed class IpListService(IpMonitorDbContext db, MetricsService metrics,
         var rows = ips.Select(i =>
         {
             var m = byIp[i.Id];
+            var (stato, nome) = manual.GetValueOrDefault(i.Id);
             return new IpRow
             {
                 Id = i.Id,
@@ -111,14 +116,15 @@ public sealed class IpListService(IpMonitorDbContext db, MetricsService metrics,
                 NetworkId = i.NetworkId,
                 Rete = i.Rete,
                 ReteAttiva = i.ReteAttiva,
-                Nome = i.HostnameCorrente,
+                Nome = nome ?? i.HostnameCorrente,
+                NomeDns = i.HostnameCorrente,
                 Mac = i.Mac,
                 UltimoVisto = m.LastSeen,
                 GiorniFa = m.DaysSinceLastSeen,
                 GiorniPresenza = m.PresenceDays,
                 GiorniScansionati = m.ScannedDays,
                 Tasso = m.ResponseRatePercent,
-                Stato = states.GetValueOrDefault(i.Id),
+                Stato = stato,
                 WindowDays = windows[i.NetworkId],
             };
         }).ToList();
@@ -159,6 +165,7 @@ public sealed class IpListService(IpMonitorDbContext db, MetricsService metrics,
             result = result.Where(r =>
                 r.Indirizzo.Contains(testo, StringComparison.OrdinalIgnoreCase)
                 || (r.Nome?.Contains(testo, StringComparison.OrdinalIgnoreCase) ?? false)
+                || (r.NomeDns?.Contains(testo, StringComparison.OrdinalIgnoreCase) ?? false)
                 || (macText.Length > 0 && r.Mac is not null && MacKey(r.Mac).Contains(macText, StringComparison.Ordinal)));
         }
 

@@ -143,6 +143,11 @@ namespace IpMonitor.Core.Data.Migrations
                         .HasColumnType("TEXT")
                         .HasColumnName("modificato_il");
 
+                    b.Property<string>("Nome")
+                        .HasMaxLength(255)
+                        .HasColumnType("TEXT")
+                        .HasColumnName("nome");
+
                     b.Property<string>("Nota")
                         .HasMaxLength(1000)
                         .HasColumnType("TEXT")

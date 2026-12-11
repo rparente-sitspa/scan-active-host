@@ -345,15 +345,15 @@
 
 ## 11. Nome impostato a mano (spec `stato-ip`, `dettaglio-ip`, `elenco-ip`)
 
-- [ ] 11.1 Aggiungere a `IpStatus` la colonna facoltativa `nome` (255 caratteri), con i test di schema. Creare la migrazione `NomeImpostato` con il comando di `CLAUDE.md` e verificare che i test di schema passino
-- [ ] 11.2 Scrivere i test di `IpStatusService` con gli scenari della spec `stato-ip` (Nome impostato a mano):
+- [x] 11.1 Aggiungere a `IpStatus` la colonna facoltativa `nome` (255 caratteri), con i test di schema. Creare la migrazione `NomeImpostato` con il comando di `CLAUDE.md` e verificare che i test di schema passino
+- [x] 11.2 Scrivere i test di `IpStatusService` con gli scenari della spec `stato-ip` (Nome impostato a mano):
   - nome salvato con autore e data, anche quando cambia solo il nome;
   - nome vuoto o di soli spazi che diventa null;
   - nome di 256 caratteri rifiutato senza cambiare nulla.
 
   Poi implementare come in design D22 e verificare che i test passino
 
-- [ ] 11.3 Scrivere i test di `IpListService` e del CSV:
+- [x] 11.3 Scrivere i test di `IpListService` e del CSV:
   - nome mostrato al posto del nome DNS, e di nuovo il nome DNS quando si toglie;
   - ricerca su entrambi i nomi;
   - "senza nome", "nome duplicato" e ordinamento sul nome mostrato;
@@ -361,7 +361,7 @@
 
   Poi implementare e verificare che i test passino
 
-- [ ] 11.4 Scrivere i test di integrazione del dettaglio IP:
+- [x] 11.4 Scrivere i test di integrazione del dettaglio IP:
   - campo del nome nel modulo dell'amministratore;
   - "nome (nome DNS)" e "(nessun nome DNS)";
   - nome mostrato come testo;
@@ -371,7 +371,7 @@
 
 ## 12. Documentazione e verifica d'insieme
 
-- [ ] 12.1 Aggiornare il `README.md`:
+- [x] 12.1 Aggiornare il `README.md`:
   - primo accesso con la password di "admin" (log e file);
   - ruoli;
   - pagine e indirizzi, compresi home, reti e parametri nelle Impostazioni, dettaglio delle scansioni;
@@ -391,7 +391,7 @@
 
   Annotare nella PR quello che è stato verificato.
 
-- [ ] 12.3 Verificare che `npm run lint`, `npm test` e `npm run spec` siano verdi
+- [x] 12.3 Verificare che `npm run lint`, `npm test` e `npm run spec` siano verdi
 
 ## Workflow follow-up
 

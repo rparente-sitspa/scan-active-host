@@ -71,6 +71,60 @@ public class IpListServiceTests
     }
 
     [Fact]
+    public async Task Il_nome_impostato_prevale_sul_nome_dns()
+    {
+        await using var s = await Scenario.CreateAsync();
+        var uffici = await s.ReteAsync("Uffici", "10.100.2.0/24");
+        await s.IpAsync(uffici, "10.100.2.15", 0, "pc-015.sit.local", nomeImpostato: "PC Rossi contabilità");
+        await s.IpAsync(uffici, "10.100.2.16", 0, "pc-016.sit.local");
+        await s.IpAsync(uffici, "10.100.2.17", 0, stato: IpState.InUso);
+
+        var righe = (await s.CaricaAsync()).Rows;
+
+        Assert.Equal(
+            [("PC Rossi contabilità", "pc-015.sit.local"), ("pc-016.sit.local", "pc-016.sit.local"), ((string?)null, (string?)null)],
+            righe.Select(r => (r.Nome, r.NomeDns)));
+    }
+
+    [Fact]
+    public async Task La_ricerca_trova_sia_il_nome_impostato_sia_il_nome_dns()
+    {
+        await using var s = await Scenario.CreateAsync();
+        var uffici = await s.ReteAsync("Uffici", "10.100.2.0/24");
+        await s.IpAsync(uffici, "10.100.2.15", 0, "pc-015.sit.local", nomeImpostato: "PC Rossi");
+        await s.IpAsync(uffici, "10.100.2.16", 0, "pc-016.sit.local");
+
+        Assert.Equal(["10.100.2.15"], await s.IndirizziAsync("q=pc-015"));
+        Assert.Equal(["10.100.2.15"], await s.IndirizziAsync("q=rossi"));
+    }
+
+    [Fact]
+    public async Task Senza_nome_e_nome_duplicato_usano_il_nome_mostrato()
+    {
+        await using var s = await Scenario.CreateAsync();
+        var uffici = await s.ReteAsync("Uffici", "10.100.2.0/24");
+        await s.IpAsync(uffici, "10.100.2.1", 0, nomeImpostato: "Stampante");
+        await s.IpAsync(uffici, "10.100.2.2", 0, "stampante");
+        await s.IpAsync(uffici, "10.100.2.3", 0, "pc-003.sit.local", nomeImpostato: "PC Rossi");
+        await s.IpAsync(uffici, "10.100.2.4", 0, "pc-003.sit.local");
+        await s.IpAsync(uffici, "10.100.2.5", 0);
+
+        Assert.Equal(["10.100.2.5"], await s.IndirizziAsync("senza_nome=1"));
+        Assert.Equal(["10.100.2.1", "10.100.2.2"], await s.IndirizziAsync("nome_duplicato=1"));
+    }
+
+    [Fact]
+    public async Task L_ordinamento_per_nome_usa_il_nome_mostrato()
+    {
+        await using var s = await Scenario.CreateAsync();
+        var uffici = await s.ReteAsync("Uffici", "10.100.2.0/24");
+        await s.IpAsync(uffici, "10.100.2.1", 0, "zz.sit.local", nomeImpostato: "Archivio");
+        await s.IpAsync(uffici, "10.100.2.2", 0, "mm.sit.local");
+
+        Assert.Equal(["10.100.2.1", "10.100.2.2"], await s.IndirizziAsync("ordina=nome"));
+    }
+
+    [Fact]
     public async Task Un_ip_mai_visto_e_mai_scansionato_non_ha_valori_inventati()
     {
         await using var s = await Scenario.CreateAsync();

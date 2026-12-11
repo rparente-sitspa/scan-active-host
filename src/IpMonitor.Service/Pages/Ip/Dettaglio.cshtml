@@ -19,8 +19,15 @@
             @r.Rete
             @if (!r.ReteAttiva) { <span class="etichetta">disattivata</span> }
         </dd>
-        <dt>Nome DNS</dt>
-        <dd>@(r.Nome ?? "nessuno")</dd>
+        <dt>Nome</dt>
+        @if (d.Stato.Nome is { } nomeImpostato)
+        {
+            <dd>@nomeImpostato <span class="tenue">(@(r.NomeDns ?? "nessun nome DNS"))</span></dd>
+        }
+        else
+        {
+            <dd>@(r.NomeDns ?? "nessuno")</dd>
+        }
         <dt>MAC</dt>
         <dd>
             @if (r.Mac is null)
@@ -84,6 +91,11 @@
                         <option value="@IpStates.Code(s)" selected="@(Model.StatoNelModulo == IpStates.Code(s))">@IpStates.Label(s)</option>
                     }
                 </select>
+            </label>
+            <label>
+                Nome
+                <input name="Nome" value="@Model.NomeNelModulo" maxlength="@IpStatusService.MaxNameLength" aria-describedby="aiuto-Nome" />
+                <span class="aiuto" id="aiuto-Nome">Prevale sul nome DNS solo in IP Monitor; vuoto, si usa il nome DNS.</span>
             </label>
             <label>
                 Nota

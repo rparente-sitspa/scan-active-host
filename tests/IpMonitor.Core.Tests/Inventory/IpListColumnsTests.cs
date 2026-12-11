@@ -20,7 +20,7 @@ public class IpListColumnsTests
     public void Le_colonne_seguono_la_spec()
     {
         Assert.Equal(
-            ["Indirizzo", "Rete", "Nome DNS", "MAC", "Ultimo collegamento", "Giorni fa", "Giorni di presenza", "Tasso di risposta", "Stato"],
+            ["Indirizzo", "Rete", "Nome", "MAC", "Ultimo collegamento", "Giorni fa", "Giorni di presenza", "Tasso di risposta", "Stato"],
             IpListColumns.All.Select(c => c.Titolo));
         Assert.Equal(Enum.GetValues<IpListSort>(), IpListColumns.All.Select(c => c.Ordina));
     }
@@ -57,15 +57,24 @@ public class IpListColumnsTests
     [Fact]
     public void Il_csv_ha_le_stesse_righe_colonne_e_ordine_della_vista()
     {
-        IpRow[] vista = [Riga("10.100.2.9", 9), Riga("10.100.2.10", 10) with { Nome = "=cmd.sit.local" }, Riga("10.100.2.100", 100)];
+        IpRow[] vista =
+        [
+            Riga("10.100.2.9", 9),
+            Riga("10.100.2.10", 10) with { Nome = "=cmd.sit.local", NomeDns = "=cmd.sit.local" },
+            Riga("10.100.2.100", 100) with { Nome = "PC Rossi", NomeDns = "pc-100.sit.local" },
+        ];
 
         var righe = Encoding.UTF8.GetString(IpListColumns.ToCsv(vista, Scenario.OraFerma)[3..])
             .Split("\r\n", StringSplitOptions.RemoveEmptyEntries);
 
         Assert.Equal(4, righe.Length);
-        Assert.StartsWith("Indirizzo;Rete;Nome DNS;", righe[0], StringComparison.Ordinal);
+        Assert.Equal(
+            "Indirizzo;Rete;Nome;Nome DNS;MAC;Ultimo collegamento;Giorni fa;Giorni di presenza;Tasso di risposta;Stato",
+            righe[0]);
         Assert.Equal(["10.100.2.9", "10.100.2.10", "10.100.2.100"], righe[1..].Select(r => r.Split(';')[0]));
-        Assert.Equal("'=cmd.sit.local", righe[2].Split(';')[2]);
+        Assert.Equal(["'=cmd.sit.local", "'=cmd.sit.local"], righe[2].Split(';')[2..4]);
+        Assert.Equal(["PC Rossi", "pc-100.sit.local"], righe[3].Split(';')[2..4]);
+        Assert.Equal(["", ""], righe[1].Split(';')[2..4]);
     }
 
     [Fact]
