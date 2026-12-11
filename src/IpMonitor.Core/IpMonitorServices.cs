@@ -43,6 +43,8 @@ public static partial class IpMonitorServices
         services.AddScoped<MetricsService>();
         services.AddScoped<IpListService>();
         services.AddScoped<SummaryService>();
+        services.AddScoped<IpStatusService>();
+        services.AddScoped<IpDetailService>();
 
         // Lo scheduler è anche un singleton, così l'interfaccia web potrà chiedergli "Scansiona ora".
         services.AddSingleton<IScanRunner, ScopedScanRunner>();

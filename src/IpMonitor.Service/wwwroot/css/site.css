@@ -330,6 +330,12 @@ tr.buco td {
   margin: 0;
 }
 
+/* La nota è testo semplice: gli a capo scritti dall'utente restano. */
+.nota {
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
 /* Calendario di presenza (design D12) */
 
 .calendario {

@@ -85,6 +85,9 @@ internal sealed class Scenario : IAsyncDisposable
     public IpListService Elenco(IpMonitorDbContext db) =>
         new(db, new MetricsService(db, Time, Fuso), new SettingsService(db));
 
+    public IpDetailService Dettaglio(IpMonitorDbContext db) =>
+        new(db, Elenco(db), new IpStatusService(db, Time), new ServerTime(Fuso, Time));
+
     /// <summary>Orari delle pagine con l'orologio fermo dello scenario.</summary>
     public static ServerTime OraFerma => new(Fuso, new FakeTimeProvider(Adesso));
 

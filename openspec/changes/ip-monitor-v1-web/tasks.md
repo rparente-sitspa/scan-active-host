@@ -142,7 +142,7 @@
 ## 5. Dettaglio e stato manuale (spec `dettaglio-ip`, `stato-ip`)
 
 - [x] 5.1 Aggiungere l'entità `IpStatus` e la tabella `ip_status` (design D10), con il test di schema per chiave, FK con cascata e colonne. Verificare che passi con la migrazione `UtentiEStatoIp` del task 2.2
-- [ ] 5.2 Scrivere i test di `PresenceCalendar`:
+- [x] 5.2 Scrivere i test di `PresenceCalendar`:
   - 180 giorni, oggi compreso, nel fuso del server;
   - tre casi per giorno;
   - testo "8 risposte su 24 scansioni";
@@ -150,7 +150,7 @@
 
   Poi implementarlo come in design D12 e verificare che i test passino.
 
-- [ ] 5.3 Scrivere i test di `IpDetailService`:
+- [x] 5.3 Scrivere i test di `IpDetailService`:
   - dati principali coerenti con la riga dell'elenco;
   - storico dei nomi dal più recente con "ancora in uso";
   - ultimi 48 cicli in cui l'IP è stato scansionato;
@@ -159,7 +159,7 @@
 
   Poi implementarlo e verificare che i test passino.
 
-- [ ] 5.4 Scrivere i test di `IpStatusService`:
+- [x] 5.4 Scrivere i test di `IpStatusService`:
   - stato predefinito "nessuno stato";
   - salvataggio con autore e data da `FakeTimeProvider`;
   - salvataggio senza modifiche che non cambia autore e data;
@@ -168,7 +168,7 @@
 
   Poi implementarlo e verificare che i test passino.
 
-- [ ] 5.5 Scrivere i test di integrazione di `/ip/{id}`:
+- [x] 5.5 Scrivere i test di integrazione di `/ip/{id}`:
   - 404 per IP inesistente;
   - calendario, storico e ultime risposte presenti;
   - l'amministratore salva stato e nota;

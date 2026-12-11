@@ -1,0 +1,167 @@
+@page "/ip/{id:int}"
+@model IpMonitor.Service.Pages.Ip.DettaglioModel
+@using System.Globalization
+@inject ServerTime Ora
+@{
+    var d = Model.Dettaglio;
+    var r = d.Riga;
+    var italiano = CultureInfo.GetCultureInfo("it-IT");
+    string Millisecondi(double? ms) => ms is { } v ? v.ToString("0.#", italiano) + " ms" : IpListColumns.NotAvailable;
+    ViewData["Title"] = r.Indirizzo;
+}
+<p><a href="/ip">← Elenco IP</a></p>
+<h1 class="mono">@r.Indirizzo</h1>
+
+<section class="riquadro">
+    <dl class="dati">
+        <dt>Rete</dt>
+        <dd>
+            @r.Rete
+            @if (!r.ReteAttiva) { <span class="etichetta">disattivata</span> }
+        </dd>
+        <dt>Nome DNS</dt>
+        <dd>@(r.Nome ?? "nessuno")</dd>
+        <dt>MAC</dt>
+        <dd>
+            @if (r.Mac is null)
+            {
+                @:non rilevato
+            }
+            else
+            {
+                <span class="mono">@r.Mac</span> <span class="tenue">visto il @Ora.Format(d.MacVistoIl)</span>
+            }
+        </dd>
+        <dt>Primo collegamento</dt>
+        <dd>@(d.PrimoVisto is null ? IpListColumns.NeverSeen : Ora.Format(d.PrimoVisto))</dd>
+        <dt>Ultimo collegamento</dt>
+        <dd>@(r.UltimoVisto is null ? IpListColumns.NeverSeen : Ora.Format(r.UltimoVisto))</dd>
+        <dt>Giorni fa</dt>
+        <dd>@(r.GiorniFa?.ToString(CultureInfo.InvariantCulture) ?? "")</dd>
+        <dt>Giorni di presenza</dt>
+        <dd>@IpListColumns.Presence(r) <span class="tenue">negli ultimi @d.WindowDays giorni</span></dd>
+        <dt>Tasso di risposta</dt>
+        <dd>@IpListColumns.Rate(r.Tasso)</dd>
+        <dt>Ultimo tempo di risposta</dt>
+        <dd>@Millisecondi(d.UltimoRttMs)</dd>
+    </dl>
+</section>
+
+<section class="riquadro">
+    <h2>Stato</h2>
+    @if (Model.Errore is not null)
+    {
+        <p class="avviso errore" role="alert">@Model.Errore</p>
+    }
+    <p>
+        @if (d.Stato.Stato is { } stato)
+        {
+            <span class="etichetta @IpStates.Code(stato)">@IpStates.Label(stato)</span>
+        }
+        else
+        {
+            @:Nessuno stato
+        }
+        @if (d.Stato.ModificatoDa is not null)
+        {
+            <span class="tenue">modificato da @d.Stato.ModificatoDa il @Ora.Format(d.Stato.ModificatoIl)</span>
+        }
+    </p>
+    @if (d.Stato.Nota is not null)
+    {
+        <p class="nota">@d.Stato.Nota</p>
+    }
+
+    @if (User.IsInRole(Roles.Amministratore))
+    {
+        <form method="post" class="modulo-stretto">
+            <label>
+                Stato
+                <select name="Stato">
+                    <option value="" selected="@(Model.StatoNelModulo == "")">Nessuno stato</option>
+                    @foreach (var s in IpStates.All)
+                    {
+                        <option value="@IpStates.Code(s)" selected="@(Model.StatoNelModulo == IpStates.Code(s))">@IpStates.Label(s)</option>
+                    }
+                </select>
+            </label>
+            <label>
+                Nota
+                <textarea name="Nota" rows="4" maxlength="@IpStatusService.MaxNoteLength">@Model.NotaNelModulo</textarea>
+                <span class="aiuto">Al massimo @IpStatusService.MaxNoteLength.ToString("N0", italiano) caratteri.</span>
+            </label>
+            <button type="submit">Salva</button>
+        </form>
+    }
+</section>
+
+<section class="riquadro">
+    <h2>Presenza negli ultimi @PresenceCalendar.Days giorni</h2>
+    <div class="calendario" role="img" aria-label="Calendario di presenza: passa sopra un giorno per vedere risposte e scansioni">
+        @for (var i = 0; i < d.Calendario.CelleVuoteIniziali; i++)
+        {
+            <span class="vuoto"></span>
+        }
+        @foreach (var giorno in d.Calendario.Giorni)
+        {
+            <span class="@giorno.Classe" title="@giorno.Descrizione"></span>
+        }
+    </div>
+    <p class="legenda">
+        <span class="presente">almeno una risposta</span>
+        <span class="assente">scansionato senza risposte</span>
+        <span class="non-scansionato">non scansionato</span>
+    </p>
+</section>
+
+<section class="riquadro">
+    <h2>Nomi DNS</h2>
+    @if (d.Nomi.Count == 0)
+    {
+        <p>Nessun nome DNS registrato.</p>
+    }
+    else
+    {
+        <table>
+            <thead>
+                <tr><th>Nome</th><th>Visto dal</th><th>Visto fino al</th></tr>
+            </thead>
+            <tbody>
+                @foreach (var nome in d.Nomi)
+                {
+                    <tr>
+                        <td>@nome.Nome</td>
+                        <td>@Ora.Format(nome.VistoDal)</td>
+                        <td>@(nome.AncoraInUso ? "ancora in uso" : Ora.Format(nome.VistoFinoAl))</td>
+                    </tr>
+                }
+            </tbody>
+        </table>
+    }
+</section>
+
+<section class="riquadro">
+    <h2>Ultime risposte al ping</h2>
+    @if (d.UltimeRisposte.Count == 0)
+    {
+        <p>Nessun risultato recente: i risultati dei singoli cicli si conservano per un periodo limitato.</p>
+    }
+    else
+    {
+        <table>
+            <thead>
+                <tr><th>Ciclo</th><th>Risposta</th><th class="numero">Tempo</th></tr>
+            </thead>
+            <tbody>
+                @foreach (var risposta in d.UltimeRisposte)
+                {
+                    <tr>
+                        <td>@Ora.Format(risposta.Ciclo)</td>
+                        <td>@(risposta.Riuscito ? "sì" : "no")</td>
+                        <td class="numero">@(risposta.Riuscito ? Millisecondi(risposta.RttMs) : "")</td>
+                    </tr>
+                }
+            </tbody>
+        </table>
+    }
+</section>
