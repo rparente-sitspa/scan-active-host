@@ -47,7 +47,7 @@ per 15 minuti.
 
 ## Ruoli
 
-- **amministratore:** tutto, compresi stato e nota degli IP, reti, scansioni, utenti e impostazioni;
+- **amministratore:** tutto, compresi stato, nome e nota degli IP, reti, scansioni, utenti e impostazioni;
 - **lettore:** consulta la home, l'elenco e il dettaglio degli IP ed esporta il CSV.
 
 Ogni utente sceglie quali reti vedere nella propria home, fino a 9.
@@ -63,7 +63,7 @@ accesso. Non si cancellano: si disattivano.
 | Reti della home     | `/home/reti`               | tutti          | scelta delle reti da vedere nella home, al massimo 9                            |
 | Elenco IP           | `/ip`                      | tutti          | filtri e ordinamento nell'indirizzo, da salvare nei preferiti                   |
 | Esportazione        | `/ip/esporta`              | tutti          | la vista corrente dell'elenco in CSV per Excel                                  |
-| Dettaglio IP        | `/ip/{id}`                 | tutti          | dati, calendario di presenza, nomi DNS, ultime risposte, stato                  |
+| Dettaglio IP        | `/ip/{id}`                 | tutti          | dati, calendario di presenza, nomi DNS, ultime risposte, stato, nome e nota     |
 | Scansioni           | `/scansioni`               | amministratori | storico dei cicli e "Scansiona ora" su tutte le reti attive o su alcune         |
 | Dettaglio scansione | `/scansioni/{id}`          | amministratori | reti del ciclo, esito e tempo di risposta di ogni IP                            |
 | Eliminazione        | `/scansioni/{id}/elimina`  | amministratori | conferma ed eliminazione di un ciclo, con il ricalcolo dei dati degli IP        |
@@ -79,6 +79,11 @@ DNS, giorni di conservazione dei campioni e finestra delle metriche. In Impostaz
 valori predefiniti; ogni rete può averne di propri, e un campo vuoto usa il predefinito anche quando
 cambia. Le reti si scansionano una alla volta, ognuna quando arriva il suo intervallo; una rete
 nuova entro un minuto.
+
+Dal dettaglio di un IP l'amministratore può dargli un **nome** suo, che resta solo nel database di
+IP Monitor: il DNS non viene toccato. Il nome impostato prevale sul nome DNS in elenco, filtri e
+ordinamento; la ricerca trova entrambi, il dettaglio mostra il nome DNS tra parentesi e il CSV ha
+anche la colonna "Nome DNS". Svuotato il campo, torna il nome DNS.
 
 Un IP è **usato** se ha risposto negli ultimi 180 giorni, oppure se il suo stato è "In uso"; lo
 stato "Liberato" lo conta sempre tra i liberi.
