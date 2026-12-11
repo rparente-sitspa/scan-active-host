@@ -1,0 +1,93 @@
+@page "/impostazioni"
+@model IpMonitor.Service.Pages.Amministrazione.ImpostazioniModel
+@{
+    ViewData["Title"] = "Impostazioni";
+    var dns = ImpostazioniModel.DnsField;
+}
+<h1>Impostazioni</h1>
+
+<section>
+    <h2>Reti</h2>
+    <div class="azioni">
+        <a class="pulsante" href="/impostazioni/reti/nuova">Nuova rete</a>
+    </div>
+    @if (Model.Reti.Count == 0)
+    {
+        <p class="avviso">Nessuna rete configurata.</p>
+    }
+    else
+    {
+        <table>
+            <thead>
+                <tr>
+                    <th>Nome</th>
+                    <th>CIDR</th>
+                    <th>Descrizione</th>
+                    <th>Attiva</th>
+                    <th>Collegata al server</th>
+                    <th>Parametri propri</th>
+                    <th>Azioni</th>
+                </tr>
+            </thead>
+            <tbody>
+                @foreach (var rete in Model.Reti)
+                {
+                    <tr>
+                        <td><a href="/impostazioni/reti/@rete.Id">@rete.Nome</a></td>
+                        <td class="mono">@rete.Cidr</td>
+                        <td>@rete.Descrizione</td>
+                        <td>@(rete.Attiva ? "sì" : "no")</td>
+                        <td>@(rete.CollegataAlServer ? "sì" : "no")</td>
+                        <td>@rete.ParametriPropri</td>
+                        <td>
+                            <a href="/impostazioni/reti/@rete.Id">Modifica</a>
+                            <form method="post" asp-page-handler="attiva" class="in-linea">
+                                <input type="hidden" name="Id" value="@rete.Id" />
+                                <input type="hidden" name="Attiva" value="@(rete.Attiva ? "false" : "true")" />
+                                <button type="submit" class="secondario">@(rete.Attiva ? "Disattiva" : "Riattiva")</button>
+                            </form>
+                        </td>
+                    </tr>
+                }
+            </tbody>
+        </table>
+    }
+</section>
+
+<h2>Valori predefiniti</h2>
+<p class="tenue">Valgono per ogni rete che non ha un valore proprio.</p>
+
+@if (Model.Errori.Count > 0)
+{
+    <p class="avviso errore" role="alert">Le impostazioni non sono state salvate: correggi i campi segnalati.</p>
+}
+
+<form method="post" class="riquadro">
+    <div class="griglia-moduli">
+        @foreach (var campo in ImpostazioniModel.Campi)
+        {
+            var r = campo.Intervallo;
+            <label>
+                @campo.Etichetta
+                <input name="@campo.Nome" type="number" min="@r.Min" max="@r.Max" value="@Model.Valori.GetValueOrDefault(campo.Nome)" required aria-describedby="aiuto-@campo.Nome errore-@campo.Nome" />
+                <span class="aiuto" id="aiuto-@campo.Nome">da @r.Min a @r.Max, predefinito @r.Default</span>
+                @if (Model.Errori.GetValueOrDefault(campo.Nome) is { } errore)
+                {
+                    <span class="campo-errore" id="errore-@campo.Nome">@errore</span>
+                }
+            </label>
+        }
+        <label>
+            Server DNS
+            <input name="@dns" value="@Model.Valori.GetValueOrDefault(dns)" class="mono" placeholder="quello di sistema" aria-describedby="aiuto-@dns errore-@dns" />
+            <span class="aiuto" id="aiuto-@dns">indirizzo IP del server per i nomi DNS; vuoto, predefinito: quello di sistema</span>
+            @if (Model.Errori.GetValueOrDefault(dns) is { } erroreDns)
+            {
+                <span class="campo-errore" id="errore-@dns">@erroreDns</span>
+            }
+        </label>
+    </div>
+    <div class="azioni">
+        <button type="submit">Salva le impostazioni</button>
+    </div>
+</form>

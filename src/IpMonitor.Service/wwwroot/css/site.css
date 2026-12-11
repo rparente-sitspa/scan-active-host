@@ -1,0 +1,452 @@
+/* IP Monitor: un solo foglio di stile, nessun framework (design D13). */
+
+:root {
+  --testo: #1f2933;
+  --testo-tenue: #52606d;
+  --sfondo: #f5f7fa;
+  --carta: #ffffff;
+  --bordo: #d9e2ec;
+  --primario: #1f5fa8;
+  --primario-scuro: #174a85;
+  --ok: #1e7b48;
+  --ok-sfondo: #e3f4ea;
+  --errore: #b42318;
+  --errore-sfondo: #fdecea;
+  --attenzione: #8a5a00;
+  --attenzione-sfondo: #fff4d6;
+  --presente: #2f9e5f;
+  --assente: #e4a3a3;
+  --non-scansionato: #e4e7eb;
+}
+
+* {
+  box-sizing: border-box;
+}
+
+body {
+  margin: 0;
+  font-family: 'Segoe UI', system-ui, sans-serif;
+  font-size: 15px;
+  line-height: 1.45;
+  color: var(--testo);
+  background: var(--sfondo);
+}
+
+a {
+  color: var(--primario);
+}
+
+h1 {
+  font-size: 1.5rem;
+  margin: 0 0 1rem;
+}
+
+h2 {
+  font-size: 1.15rem;
+  margin: 1.5rem 0 0.75rem;
+}
+
+/* Barra in alto */
+
+.barra {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 1.5rem;
+  padding: 0.6rem 1.5rem;
+  background: var(--primario);
+  color: #fff;
+}
+
+.barra a {
+  color: #fff;
+  text-decoration: none;
+}
+
+.barra a:hover {
+  text-decoration: underline;
+}
+
+.marchio {
+  font-weight: 600;
+  font-size: 1.1rem;
+}
+
+.barra nav {
+  display: flex;
+  gap: 1rem;
+  flex: 1;
+}
+
+.utente {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+}
+
+main {
+  padding: 1.5rem;
+  max-width: 1400px;
+  margin: 0 auto;
+}
+
+/* Riquadri, avvisi */
+
+.riquadro {
+  background: var(--carta);
+  border: 1px solid var(--bordo);
+  border-radius: 6px;
+  padding: 1.25rem 1.5rem;
+  margin-bottom: 1.25rem;
+}
+
+.stretto {
+  max-width: 420px;
+  margin: 3rem auto;
+}
+
+.avviso {
+  padding: 0.6rem 0.9rem;
+  border-radius: 4px;
+  margin: 0 0 1rem;
+}
+
+.avviso.ok {
+  background: var(--ok-sfondo);
+  color: var(--ok);
+}
+
+.avviso.errore {
+  background: var(--errore-sfondo);
+  color: var(--errore);
+}
+
+.avviso.attenzione {
+  background: var(--attenzione-sfondo);
+  color: var(--attenzione);
+}
+
+.tenue {
+  color: var(--testo-tenue);
+}
+
+/* Moduli */
+
+form label {
+  display: block;
+  margin-bottom: 0.75rem;
+  font-weight: 500;
+}
+
+input,
+select,
+textarea {
+  display: block;
+  width: 100%;
+  margin-top: 0.25rem;
+  padding: 0.4rem 0.5rem;
+  font: inherit;
+  border: 1px solid var(--bordo);
+  border-radius: 4px;
+  background: #fff;
+}
+
+input[type='checkbox'] {
+  display: inline;
+  width: auto;
+  margin-right: 0.35rem;
+}
+
+textarea {
+  min-height: 5rem;
+}
+
+button,
+.pulsante {
+  display: inline-block;
+  padding: 0.45rem 1rem;
+  font: inherit;
+  color: #fff;
+  background: var(--primario);
+  border: 0;
+  border-radius: 4px;
+  cursor: pointer;
+  text-decoration: none;
+}
+
+button:hover,
+.pulsante:hover {
+  background: var(--primario-scuro);
+}
+
+button.secondario,
+.pulsante.secondario {
+  color: var(--primario);
+  background: #fff;
+  border: 1px solid var(--primario);
+}
+
+button.collegamento {
+  padding: 0;
+  color: inherit;
+  background: none;
+  text-decoration: underline;
+}
+
+form.in-linea {
+  display: inline;
+}
+
+.campo-errore {
+  display: block;
+  color: var(--errore);
+  font-weight: normal;
+  font-size: 0.9rem;
+}
+
+.aiuto {
+  display: block;
+  color: var(--testo-tenue);
+  font-weight: normal;
+  font-size: 0.85rem;
+}
+
+.griglia-moduli {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(230px, 1fr));
+  gap: 0 1.25rem;
+}
+
+/* Filtri dell'elenco */
+
+.filtri {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(200px, 1fr));
+  gap: 0.5rem 1rem;
+  align-items: end;
+}
+
+.filtri select[multiple] {
+  min-height: 5.5rem;
+}
+
+.azioni {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.75rem;
+  align-items: center;
+  margin: 0.75rem 0;
+}
+
+/* Tabelle */
+
+table {
+  width: 100%;
+  border-collapse: collapse;
+  background: var(--carta);
+}
+
+th,
+td {
+  padding: 0.4rem 0.6rem;
+  border-bottom: 1px solid var(--bordo);
+  text-align: left;
+  vertical-align: top;
+}
+
+th {
+  background: #eef2f7;
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+th a {
+  color: inherit;
+  text-decoration: none;
+}
+
+th a:hover {
+  text-decoration: underline;
+}
+
+td.numero,
+th.numero {
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+}
+
+tr.buco td {
+  background: var(--attenzione-sfondo);
+  color: var(--attenzione);
+  font-style: italic;
+}
+
+.mono {
+  font-family: Consolas, 'Cascadia Mono', monospace;
+}
+
+.etichetta {
+  display: inline-block;
+  padding: 0 0.45rem;
+  border-radius: 3px;
+  font-size: 0.85rem;
+  background: #eef2f7;
+}
+
+.etichetta.da_verificare {
+  background: var(--attenzione-sfondo);
+  color: var(--attenzione);
+}
+
+.etichetta.in_uso {
+  background: var(--ok-sfondo);
+  color: var(--ok);
+}
+
+.etichetta.da_eliminare {
+  background: var(--errore-sfondo);
+  color: var(--errore);
+}
+
+.etichetta.liberato {
+  background: #e6ecf5;
+  color: var(--primario-scuro);
+}
+
+/* Dati del dettaglio */
+
+.dati {
+  display: grid;
+  grid-template-columns: max-content 1fr;
+  gap: 0.3rem 1.25rem;
+  margin: 0;
+}
+
+.dati dt {
+  color: var(--testo-tenue);
+}
+
+.dati dd {
+  margin: 0;
+}
+
+/* La nota è testo semplice: gli a capo scritti dall'utente restano. */
+.nota {
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
+/* Calendario di presenza (design D12) */
+
+.calendario {
+  display: grid;
+  grid-auto-flow: column;
+  grid-template-rows: repeat(7, 14px);
+  gap: 3px;
+  overflow-x: auto;
+  padding-bottom: 0.25rem;
+}
+
+.calendario span {
+  width: 14px;
+  height: 14px;
+  border-radius: 2px;
+}
+
+.calendario .presente {
+  background: var(--presente);
+}
+
+.calendario .assente {
+  background: var(--assente);
+}
+
+.calendario .non-scansionato {
+  background: var(--non-scansionato);
+}
+
+.calendario .vuoto {
+  background: transparent;
+}
+
+.legenda {
+  display: flex;
+  gap: 1rem;
+  font-size: 0.85rem;
+  color: var(--testo-tenue);
+}
+
+.legenda span::before {
+  content: '';
+  display: inline-block;
+  width: 10px;
+  height: 10px;
+  margin-right: 0.3rem;
+  border-radius: 2px;
+}
+
+.legenda .presente::before {
+  background: var(--presente);
+}
+
+.legenda .assente::before {
+  background: var(--assente);
+}
+
+.legenda .non-scansionato::before {
+  background: var(--non-scansionato);
+}
+
+.modulo-stretto {
+  max-width: 480px;
+  margin-top: 1.5rem;
+}
+
+/* Home: un riquadro per rete, al massimo 9 (spec home). */
+.riquadri {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(260px, 1fr));
+  gap: 1rem;
+  margin-top: 1rem;
+}
+
+.riquadro-rete {
+  display: block;
+  background: var(--carta);
+  border: 1px solid var(--bordo);
+  border-radius: 6px;
+  padding: 1rem 1.25rem;
+  color: var(--testo);
+  text-decoration: none;
+}
+
+.riquadro-rete:hover {
+  border-color: var(--primario);
+}
+
+.riquadro-rete h2 {
+  margin: 0 0 0.25rem;
+  color: var(--primario);
+}
+
+meter {
+  display: block;
+  width: 100%;
+  height: 1rem;
+  margin: 0.75rem 0 0.25rem;
+}
+
+.uso {
+  margin: 0;
+}
+
+label.casella {
+  display: block;
+  margin: 0.35rem 0;
+}
+
+fieldset {
+  border: 1px solid var(--bordo);
+  border-radius: 4px;
+  padding: 0.75rem 1rem;
+}

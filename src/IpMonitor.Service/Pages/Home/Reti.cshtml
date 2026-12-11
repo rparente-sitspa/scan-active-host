@@ -1,0 +1,41 @@
+@page "/home/reti"
+@model IpMonitor.Service.Pages.Home.RetiModel
+@{
+    ViewData["Title"] = "Reti della home";
+}
+<h1>Reti della home</h1>
+
+<p>Scegli fino a @HomeNetworksService.MaxNetworks reti da vedere nella tua home. Senza nessuna scelta vedi le prime @HomeNetworksService.MaxNetworks reti attive in ordine di nome.</p>
+
+@if (Model.Errore is { } errore)
+{
+    <p class="avviso errore" role="alert">@errore</p>
+}
+
+@if (Model.Elenco.Count == 0)
+{
+    <p class="avviso">Nessuna rete configurata.</p>
+}
+else
+{
+    <form method="post" class="modulo-stretto">
+        <fieldset>
+            <legend>Reti</legend>
+            @foreach (var rete in Model.Elenco)
+            {
+                <label class="casella">
+                    <input type="checkbox" name="Reti" value="@rete.Id" checked="@Model.Reti.Contains(rete.Id)" />
+                    @rete.Nome <span class="mono tenue">@rete.Cidr</span>
+                    @if (!rete.Attiva)
+                    {
+                        <span class="etichetta">non attiva</span>
+                    }
+                </label>
+            }
+        </fieldset>
+        <div class="azioni">
+            <button type="submit">Salva</button>
+            <a href="/">Annulla</a>
+        </div>
+    </form>
+}

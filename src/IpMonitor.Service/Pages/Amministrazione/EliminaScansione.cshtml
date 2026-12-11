@@ -1,0 +1,36 @@
+@page "/scansioni/{id:int}/elimina"
+@model IpMonitor.Service.Pages.Amministrazione.EliminaScansioneModel
+@inject ServerTime Ora
+@{
+    var d = Model.Dettaglio;
+    var c = d.Ciclo;
+    ViewData["Title"] = "Elimina la scansione";
+}
+<h1>Elimina la scansione del @Ora.Format(c.Inizio)</h1>
+
+@if (!d.Eliminabile)
+{
+    <p class="avviso errore" role="alert">
+        @(c.InCorso
+            ? "Questo ciclo è ancora in corso: si potrà eliminare quando sarà finito."
+            : "Questa scansione è più vecchia del periodo di conservazione: non si può eliminare.")
+    </p>
+    <p><a href="/scansioni/@c.Id">Torna al dettaglio</a></p>
+}
+else
+{
+    <p>Verranno cancellati:</p>
+    <ul>
+        <li>il ciclo del @Ora.Format(c.Inizio), sulle reti: @ScansioniModel.Reti(c);</li>
+        <li>i risultati dei suoi @d.Ip.Count IP controllati;</li>
+        <li>la sua parte di presenza giornaliera.</li>
+    </ul>
+    <p>
+        Per i @d.Ip.Count(i => i.Riuscito) IP che hanno risposto, primo e ultimo collegamento vengono ricalcolati con i
+        dati rimasti. Nome DNS e MAC non cambiano. L'operazione non si può annullare.
+    </p>
+    <form method="post" class="azioni">
+        <button type="submit">Elimina la scansione</button>
+        <a href="/scansioni/@c.Id">Annulla</a>
+    </form>
+}

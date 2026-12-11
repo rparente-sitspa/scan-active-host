@@ -27,13 +27,16 @@ public sealed partial class ScanCycle(
     /// <summary>Limite alle query DNS contemporanee, per non sovraccaricare il server DNS.</summary>
     private const int MaxDnsParallelism = 16;
 
-    private sealed record Target(IpAddress Ip, bool Connected);
+    private sealed record Target(IpAddress Ip, bool Connected, int NetworkId);
 
     private sealed record Observation(PingResult Ping, DnsLookupResult Dns);
 
-    public async Task<ScanRun> RunAsync(CancellationToken cancellationToken)
+    /// <summary>Un ciclo su tutte le reti attive.</summary>
+    public Task<ScanRun> RunAsync(CancellationToken cancellationToken) => RunAsync(null, cancellationToken);
+
+    /// <summary>Un ciclo sulle reti indicate che sono ancora attive; con null, su tutte le reti attive.</summary>
+    public async Task<ScanRun> RunAsync(IReadOnlyCollection<int>? networkIds, CancellationToken cancellationToken)
     {
-        var settings = await new SettingsService(db).LoadAsync(cancellationToken).ConfigureAwait(false);
         var run = new ScanRun { Inizio = time.GetUtcNow().UtcDateTime };
         db.ScanRuns.Add(run);
         await db.SaveChangesAsync(cancellationToken).ConfigureAwait(false);
@@ -41,7 +44,10 @@ public sealed partial class ScanCycle(
 
         try
         {
-            var targets = await PrepareTargetsAsync(run.Inizio, cancellationToken).ConfigureAwait(false);
+            var targets = await PrepareTargetsAsync(run, networkIds, cancellationToken).ConfigureAwait(false);
+
+            // Dopo le reti: così comprende anche una rete aggiunta un attimo prima dell'avvio.
+            var settings = await new SettingsService(db).LoadForNetworksAsync(cancellationToken).ConfigureAwait(false);
             var observations = await ObserveAsync(targets, settings, cancellationToken).ConfigureAwait(false);
             var arpTable = targets.Any(t => t.Connected) ? arp.Read() : new Dictionary<uint, string>();
 
@@ -56,7 +62,7 @@ public sealed partial class ScanCycle(
             await transaction.CommitAsync(cancellationToken).ConfigureAwait(false);
             LogCycleCompleted(run.Id, run.IpControllati, run.IpAttivi);
 
-            await DeleteOldSamplesAsync(settings.RetentionDays, cancellationToken).ConfigureAwait(false);
+            await DeleteOldSamplesAsync(settings, cancellationToken).ConfigureAwait(false);
         }
         catch (Exception ex) when (ex is not OperationCanceledException)
         {
@@ -70,18 +76,27 @@ public sealed partial class ScanCycle(
     }
 
     /// <summary>
-    /// Reti attive, rete collegata al server e un record per ogni host. Un indirizzo ha una sola riga:
-    /// se era di un'altra rete passa a quella che ora lo scansiona, con tutto il suo storico.
+    /// Reti attive (tra quelle scelte, se indicate), rete collegata al server e un record per ogni host.
+    /// Un indirizzo ha una sola riga: se era di un'altra rete passa a quella che ora lo scansiona, con tutto il suo storico.
+    /// Le reti scansionate restano registrate con il ciclo.
     /// </summary>
-    private async Task<List<Target>> PrepareTargetsAsync(DateTime now, CancellationToken cancellationToken)
+    private async Task<List<Target>> PrepareTargetsAsync(ScanRun run, IReadOnlyCollection<int>? networkIds, CancellationToken cancellationToken)
     {
         var local = localInterfaces.GetIpv4Addresses();
-        var networks = await db.Networks.Where(n => n.Attiva).ToListAsync(cancellationToken).ConfigureAwait(false);
+        var query = db.Networks.Where(n => n.Attiva);
+        if (networkIds is not null)
+        {
+            var chosen = networkIds.ToList();
+            query = query.Where(n => chosen.Contains(n.Id));
+        }
+
+        var networks = await query.OrderBy(n => n.Id).ToListAsync(cancellationToken).ConfigureAwait(false);
         var existing = await db.IpAddresses.ToDictionaryAsync(i => (uint)i.IndirizzoNum, cancellationToken).ConfigureAwait(false);
 
         var targets = new List<Target>();
         foreach (var network in networks)
         {
+            db.ScanRunNetworks.Add(new ScanRunNetwork { ScanRunId = run.Id, NetworkId = network.Id });
             var cidr = Cidr.Parse(network.Cidr);
             network.CollegataAlServer = local.Any(cidr.Contains);
 
@@ -94,17 +109,36 @@ public sealed partial class ScanCycle(
                 }
 
                 ip.NetworkId = network.Id;
-                targets.Add(new Target(ip, network.CollegataAlServer));
+                targets.Add(new Target(ip, network.CollegataAlServer, network.Id));
             }
         }
 
         await db.SaveChangesAsync(cancellationToken).ConfigureAwait(false);
-        LogTargets(targets.Count, networks.Count, now);
+        LogTargets(targets.Count, networks.Count, run.Inizio);
         return targets;
     }
 
-    /// <summary>Ping e DNS inverso in parallelo, entro i limiti impostati.</summary>
-    private async Task<Dictionary<int, Observation>> ObserveAsync(List<Target> targets, ScanSettings settings, CancellationToken cancellationToken)
+    /// <summary>
+    /// Una rete alla volta, in ordine di id: ping e DNS inverso in parallelo, con i ping contemporanei, il timeout,
+    /// i tentativi e il server DNS della rete (design D21).
+    /// </summary>
+    private async Task<Dictionary<int, Observation>> ObserveAsync(
+        List<Target> targets, Dictionary<int, ScanSettings> settings, CancellationToken cancellationToken)
+    {
+        var observations = new Dictionary<int, Observation>();
+        foreach (var network in targets.GroupBy(t => t.NetworkId))
+        {
+            var networkSettings = settings[network.Key];
+            foreach (var (id, observation) in await ObserveNetworkAsync([.. network], networkSettings, cancellationToken).ConfigureAwait(false))
+            {
+                observations[id] = observation;
+            }
+        }
+
+        return observations;
+    }
+
+    private async Task<Dictionary<int, Observation>> ObserveNetworkAsync(List<Target> targets, ScanSettings settings, CancellationToken cancellationToken)
     {
         var pings = new ConcurrentDictionary<int, PingResult>();
         await Parallel.ForEachAsync(
@@ -141,7 +175,7 @@ public sealed partial class ScanCycle(
         var openNames = await db.HostnameHistory.Where(h => h.VistoFinoAl == null && ids.Contains(h.IpId))
             .ToDictionaryAsync(h => h.IpId, cancellationToken).ConfigureAwait(false);
 
-        foreach (var (ip, connected) in targets)
+        foreach (var (ip, connected, _) in targets)
         {
             var (ping, name) = observations[ip.Id];
 
@@ -199,22 +233,27 @@ public sealed partial class ScanCycle(
         }
     }
 
-    /// <summary>Cancella i campioni dei cicli più vecchi del periodo di conservazione, un ciclo alla volta.</summary>
-    private async Task DeleteOldSamplesAsync(int retentionDays, CancellationToken cancellationToken)
+    /// <summary>
+    /// Cancella i campioni più vecchi della conservazione della rete del loro IP, per ogni rete, anche disattivata
+    /// (spec storico-ip, design D21). Le reti con la stessa conservazione si puliscono insieme.
+    /// </summary>
+    private async Task DeleteOldSamplesAsync(Dictionary<int, ScanSettings> settings, CancellationToken cancellationToken)
     {
-        var cutoff = time.GetUtcNow().UtcDateTime.AddDays(-retentionDays);
-        var oldRuns = await db.PingSamples
-            .Where(p => db.ScanRuns.Any(r => r.Id == p.ScanRunId && r.Inizio < cutoff))
-            .Select(p => p.ScanRunId).Distinct().ToListAsync(cancellationToken).ConfigureAwait(false);
-
-        foreach (var runId in oldRuns)
+        var now = time.GetUtcNow().UtcDateTime;
+        var deleted = 0;
+        foreach (var group in settings.GroupBy(s => s.Value.RetentionDays))
         {
-            await db.PingSamples.Where(p => p.ScanRunId == runId).ExecuteDeleteAsync(cancellationToken).ConfigureAwait(false);
+            var cutoff = now.AddDays(-group.Key);
+            var networks = group.Select(s => s.Key).ToList();
+            deleted += await db.PingSamples
+                .Where(p => db.ScanRuns.Any(r => r.Id == p.ScanRunId && r.Inizio < cutoff)
+                    && db.IpAddresses.Any(i => i.Id == p.IpId && networks.Contains(i.NetworkId)))
+                .ExecuteDeleteAsync(cancellationToken).ConfigureAwait(false);
         }
 
-        if (oldRuns.Count > 0)
+        if (deleted > 0)
         {
-            LogSamplesDeleted(oldRuns.Count, retentionDays);
+            LogSamplesDeleted(deleted);
         }
     }
 
@@ -250,6 +289,6 @@ public sealed partial class ScanCycle(
     [LoggerMessage(Level = LogLevel.Critical, Message = "Impossibile registrare l'errore del ciclo {RunId} nel database")]
     private partial void LogCannotRecordFailure(Exception exception, int runId);
 
-    [LoggerMessage(Level = LogLevel.Information, Message = "Cancellati i campioni di {Runs} cicli più vecchi di {Days} giorni")]
-    private partial void LogSamplesDeleted(int runs, int days);
+    [LoggerMessage(Level = LogLevel.Information, Message = "Cancellati {Samples} campioni più vecchi della conservazione della loro rete")]
+    private partial void LogSamplesDeleted(int samples);
 }

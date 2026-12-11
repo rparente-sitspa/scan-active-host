@@ -1,0 +1,131 @@
+@page "/ip"
+@model IpMonitor.Service.Pages.Ip.IndexModel
+@inject ServerTime Ora
+@{
+    ViewData["Title"] = "Elenco IP";
+    var f = Model.Filtro;
+    var colonne = IpListColumns.All;
+}
+<h1>Elenco IP</h1>
+
+<form method="get" action="/ip" class="riquadro">
+    <div class="filtri">
+        <label>
+            Reti
+            <select name="rete" multiple>
+                @foreach (var (id, nome) in Model.Reti)
+                {
+                    <option value="@id" selected="@f.Reti.Contains(id)">@nome</option>
+                }
+            </select>
+        </label>
+        <label>
+            Stato
+            <select name="stato" multiple>
+                <option value="@StatusFilter.Nessuno.QueryValue" selected="@f.Stati.Contains(StatusFilter.Nessuno)">Nessuno stato</option>
+                @foreach (var stato in IpStates.All)
+                {
+                    <option value="@IpStates.Code(stato)" selected="@f.Stati.Contains(StatusFilter.Of(stato))">@IpStates.Label(stato)</option>
+                }
+            </select>
+        </label>
+        <label>
+            Ultimo collegamento
+            <select name="visto">
+                <option value="" selected="@(f.Visto is null)">qualsiasi</option>
+                <option value="entro" selected="@(f.Visto == SeenFilter.Entro)">visti negli ultimi N giorni</option>
+                <option value="oltre" selected="@(f.Visto == SeenFilter.Oltre)">non visti da più di N giorni</option>
+                <option value="mai" selected="@(f.Visto == SeenFilter.Mai)">mai visti</option>
+            </select>
+        </label>
+        <label>
+            N giorni
+            <input name="giorni" type="number" min="0" max="36500" value="@f.Giorni" />
+        </label>
+        <label>
+            Presenza inferiore a
+            <input name="presenza_sotto" type="number" min="1" max="366" value="@f.PresenzaSotto" />
+            <span class="aiuto">@(Model.Risultato.WindowDays is { } finestra ? $"giorni negli ultimi {finestra}" : "giorni nella finestra della rete")</span>
+        </label>
+        <label>
+            Cerca
+            <input name="q" type="search" maxlength="@IpListFilter.MaxTextLength" value="@f.Testo" placeholder="indirizzo, nome o MAC" />
+        </label>
+        <label>
+            <input name="senza_nome" type="checkbox" value="1" checked="@f.SenzaNome" />
+            Senza nome DNS
+        </label>
+        <label>
+            <input name="nome_duplicato" type="checkbox" value="1" checked="@f.NomeDuplicato" />
+            Nome DNS su più IP
+        </label>
+    </div>
+    @* I filtri nuovi mantengono l'ordinamento scelto con le intestazioni. *@
+    @if (f.Ordina != IpListSort.Indirizzo || f.Decrescente)
+    {
+        <input type="hidden" name="ordina" value="@IpListFilter.SortName(f.Ordina)" />
+    }
+    @if (f.Decrescente)
+    {
+        <input type="hidden" name="verso" value="desc" />
+    }
+    <div class="azioni">
+        <button type="submit">Applica i filtri</button>
+        @if (f.HasFilters)
+        {
+            <a href="/ip">Togli i filtri</a>
+        }
+    </div>
+</form>
+
+<div class="azioni">
+    <strong>@Model.Risultato.Rows.Count IP su @Model.Risultato.Total</strong>
+    <a class="pulsante secondario" href="@Filters.Link("/ip/esporta", f)">Esporta CSV</a>
+</div>
+
+@if (Model.Risultato.Rows.Count == 0)
+{
+    <p class="avviso">Nessun IP corrisponde ai filtri.</p>
+}
+else
+{
+    <table>
+        <thead>
+            <tr>
+                @foreach (var colonna in colonne)
+                {
+                    var attiva = f.Ordina == colonna.Ordina;
+                    var numerica = colonna.Ordina is IpListSort.GiorniFa or IpListSort.Presenza or IpListSort.Tasso;
+                    <th class="@(numerica ? "numero" : null)" aria-sort="@(attiva ? (f.Decrescente ? "descending" : "ascending") : null)">
+                        <a href="@Filters.Link("/ip", f.SortedBy(colonna.Ordina))">@colonna.Titolo@(attiva ? (f.Decrescente ? " ▼" : " ▲") : "")</a>
+                    </th>
+                }
+            </tr>
+        </thead>
+        <tbody>
+            @foreach (var riga in Model.Risultato.Rows)
+            {
+                var valori = IpListColumns.Values(riga, Ora);
+                <tr>
+                    <td class="mono"><a href="/ip/@riga.Id">@riga.Indirizzo</a></td>
+                    <td>
+                        @riga.Rete
+                        @if (!riga.ReteAttiva) { <span class="etichetta">disattivata</span> }
+                    </td>
+                    <td>@valori[2]</td>
+                    <td class="mono">@valori[3]</td>
+                    <td>@valori[4]</td>
+                    <td class="numero">@valori[5]</td>
+                    <td class="numero">@valori[6]</td>
+                    <td class="numero">@valori[7]</td>
+                    <td>
+                        @if (riga.Stato is { } stato)
+                        {
+                            <span class="etichetta @IpStates.Code(stato)">@valori[8]</span>
+                        }
+                    </td>
+                </tr>
+            }
+        </tbody>
+    </table>
+}

@@ -24,6 +24,7 @@ public class NetworkRulesTests
             () => NetworkRules.Validate(nome, "10.100.2.0/24", s_nessuna));
 
         Assert.Contains("nome è obbligatorio", errore.Message, StringComparison.Ordinal);
+        Assert.Equal(NetworkField.Nome, errore.Field);
     }
 
     [Theory]
@@ -37,6 +38,7 @@ public class NetworkRulesTests
             () => NetworkRules.Validate("Uffici", cidr, s_nessuna));
 
         Assert.Contains("CIDR non valido", errore.Message, StringComparison.Ordinal);
+        Assert.Equal(NetworkField.Cidr, errore.Field);
     }
 
     [Fact]
@@ -46,6 +48,7 @@ public class NetworkRulesTests
             () => NetworkRules.Validate("Tutto", "10.0.0.0/16", s_nessuna));
 
         Assert.Contains("/20", errore.Message, StringComparison.Ordinal);
+        Assert.Equal(NetworkField.Cidr, errore.Field);
     }
 
     [Fact]
@@ -63,6 +66,7 @@ public class NetworkRulesTests
             () => NetworkRules.Validate("Uffici", "10.100.2.0/24", esistenti));
 
         Assert.Contains("Sede (10.100.0.0/22)", errore.Message, StringComparison.Ordinal);
+        Assert.Equal(NetworkField.Cidr, errore.Field);
     }
 
     [Fact]

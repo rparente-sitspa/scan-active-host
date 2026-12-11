@@ -1,0 +1,10 @@
+@page "/errore/{codice:int}"
+@model IpMonitor.Service.Pages.ErroreModel
+@{
+    ViewData["Title"] = Model.Titolo;
+}
+<section class="riquadro stretto">
+    <h1>@Model.Titolo</h1>
+    <p>@Model.Spiegazione</p>
+    <p><a href="/">Torna al riepilogo</a></p>
+</section>

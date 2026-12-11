@@ -1,0 +1,22 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <IsPackable>false</IsPackable>
+  </PropertyGroup>
+  <ItemGroup>
+    <PackageReference Include="xunit.v3" />
+    <PackageReference Include="Microsoft.Extensions.TimeProvider.Testing" />
+    <PackageReference Include="Microsoft.AspNetCore.Mvc.Testing" />
+  </ItemGroup>
+  <ItemGroup>
+    <Using Include="Xunit" />
+  </ItemGroup>
+  <ItemGroup>
+    <!-- Database temporaneo e sonde finte condivisi con i test del Core -->
+    <Compile Include="..\IpMonitor.Core.Tests\TestDatabase.cs" Link="Shared\TestDatabase.cs" />
+    <Compile Include="..\IpMonitor.Core.Tests\Scanning\Fakes.cs" Link="Shared\Fakes.cs" />
+  </ItemGroup>
+  <ItemGroup>
+    <ProjectReference Include="..\..\src\IpMonitor.Service\IpMonitor.Service.csproj" />
+  </ItemGroup>
+</Project>

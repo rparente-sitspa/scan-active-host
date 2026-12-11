@@ -1,0 +1,10 @@
+@model IpMonitor.Core.Inventory.LastScan
+@inject ServerTime Ora
+<p>Ultima scansione: @Model.Describe(Ora)</p>
+@if (Model.Ferma)
+{
+    <p class="avviso attenzione" role="alert">
+        Le scansioni sembrano ferme: l'ultimo ciclo è iniziato più del doppio dell'intervallo impostato fa.
+        Controlla che il servizio sia in esecuzione.
+    </p>
+}

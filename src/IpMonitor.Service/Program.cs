@@ -1,4 +1,5 @@
 using IpMonitor.Core;
+using IpMonitor.Service.Web;
 
 var builder = WebApplication.CreateBuilder(args);
 
@@ -10,6 +11,7 @@ var connectionString = IpMonitorServices.ResolveConnectionString(
         ?? throw new InvalidOperationException("Manca ConnectionStrings:IpMonitor in appsettings.json"),
     builder.Environment.ContentRootPath);
 builder.Services.AddIpMonitorCore(connectionString);
+builder.Services.AddIpMonitorWeb();
 
 var app = builder.Build();
 
@@ -19,6 +21,9 @@ var seed = app.Environment.IsDevelopment()
     : null;
 await app.Services.InitializeIpMonitorAsync(seed);
 
-app.MapGet("/health", () => Results.Ok(new { status = "ok" }));
+app.UseIpMonitorWeb();
 
 await app.RunAsync();
+
+/// <summary>Visibile ai test di integrazione (WebApplicationFactory).</summary>
+public partial class Program;

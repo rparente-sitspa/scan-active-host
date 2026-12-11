@@ -1,0 +1,95 @@
+@page "/scansioni/{id:int}"
+@model IpMonitor.Service.Pages.Amministrazione.ScansioneModel
+@using System.Globalization
+@using IpMonitor.Core.Scanning
+@inject ServerTime Ora
+@{
+    var d = Model.Dettaglio;
+    var c = d.Ciclo;
+    var italiano = CultureInfo.GetCultureInfo("it-IT");
+    ViewData["Title"] = "Scansione del " + Ora.Format(c.Inizio);
+}
+<p><a href="/scansioni">← Scansioni</a></p>
+<h1>Scansione del @Ora.Format(c.Inizio)</h1>
+
+<dl class="dati">
+    <dt>Inizio</dt>
+    <dd>@Ora.Format(c.Inizio)</dd>
+    <dt>Fine</dt>
+    <dd>@Ora.Format(c.Fine)</dd>
+    <dt>Durata</dt>
+    <dd>@ScansioniModel.Durata(c.Durata)</dd>
+    <dt>Esito</dt>
+    <dd>@(c.InCorso ? "in corso" : c.Esito.ToString()!.ToLowerInvariant())</dd>
+    <dt>Reti</dt>
+    <dd>@ScansioniModel.Reti(c)</dd>
+    <dt>IP controllati</dt>
+    <dd>@c.IpControllati</dd>
+    <dt>IP attivi</dt>
+    <dd>@c.IpAttivi</dd>
+</dl>
+
+@if (d.Eliminabile)
+{
+    <p class="azioni"><a href="/scansioni/@c.Id/elimina">Elimina questa scansione</a></p>
+}
+
+@if (d.Reti.Count > 0)
+{
+    <h2>Reti</h2>
+    <table>
+        <thead>
+            <tr>
+                <th>Rete</th>
+                <th>CIDR</th>
+                <th class="numero">IP controllati</th>
+                <th class="numero">Risposte</th>
+            </tr>
+        </thead>
+        <tbody>
+            @foreach (var rete in d.Reti)
+            {
+                <tr>
+                    <td><a href="/impostazioni/reti/@rete.Id">@rete.Nome</a></td>
+                    <td class="mono">@rete.Cidr</td>
+                    <td class="numero">@rete.Controllati</td>
+                    <td class="numero">@rete.Risposte</td>
+                </tr>
+            }
+        </tbody>
+    </table>
+}
+
+<h2>IP</h2>
+@if (d.CampioniScaduti)
+{
+    <p class="avviso">I risultati per IP non sono più disponibili: il ciclo è più vecchio del periodo di conservazione dei campioni.</p>
+}
+else if (d.Ip.Count == 0)
+{
+    <p class="avviso">In questo ciclo non è stato controllato nessun IP.</p>
+}
+else
+{
+    <table>
+        <thead>
+            <tr>
+                <th>Indirizzo</th>
+                <th>Rete</th>
+                <th>Risposta</th>
+                <th class="numero">Tempo di risposta</th>
+            </tr>
+        </thead>
+        <tbody>
+            @foreach (var ip in d.Ip)
+            {
+                <tr>
+                    <td class="mono"><a href="/ip/@ip.IpId">@ip.Indirizzo</a></td>
+                    <td>@ip.Rete</td>
+                    <td>@(ip.Riuscito ? "sì" : "no")</td>
+                    <td class="numero">@(ip.RttMs is { } ms ? ms.ToString("0.#", italiano) + " ms" : "")</td>
+                </tr>
+            }
+        </tbody>
+    </table>
+}

@@ -1,0 +1,18 @@
+@page "/accesso"
+@model IpMonitor.Service.Pages.Account.AccessoModel
+@{
+    ViewData["Title"] = "Accesso";
+}
+<section class="riquadro stretto">
+    <h1>Accesso</h1>
+    @if (Model.Errore is not null)
+    {
+        <p class="avviso errore" role="alert">@Model.Errore</p>
+    }
+    <form method="post">
+        <input type="hidden" name="ReturnUrl" value="@Model.ReturnUrl" />
+        <label>Utente <input name="Utente" value="@Model.Utente" autocomplete="username" required autofocus /></label>
+        <label>Password <input name="Password" type="password" autocomplete="current-password" required /></label>
+        <button type="submit">Entra</button>
+    </form>
+</section>

@@ -1,0 +1,46 @@
+@page "/"
+@model IpMonitor.Service.Pages.IndexModel
+@{
+    ViewData["Title"] = "Home";
+}
+<h1>Home</h1>
+
+<partial name="_UltimaScansione" model="Model.Riepilogo.UltimaScansione" />
+
+@if (Model.Riepilogo.Reti.Count == 0)
+{
+    <p class="avviso">
+        Nessuna rete configurata.
+        @if (User.IsInRole(Roles.Amministratore))
+        {
+            <a href="/impostazioni/reti/nuova">Nuova rete</a>
+        }
+    </p>
+}
+else
+{
+    <div class="azioni">
+        <a href="/home/reti">Scegli le reti</a>
+        @if (!Model.SceltaFatta)
+        {
+            <span class="tenue">Ora vedi le prime @HomeNetworksService.MaxNetworks reti attive in ordine di nome.</span>
+        }
+    </div>
+
+    <div class="riquadri">
+        @foreach (var rete in Model.Riquadri)
+        {
+            <a class="riquadro-rete" href="/ip?@(new IpListFilter { Reti = [rete.Id] }.ToQuery())">
+                <h2>@rete.Nome</h2>
+                <p class="mono">
+                    @rete.Cidr
+                    @if (!rete.Attiva)
+                    {
+                        <span class="etichetta">non attiva</span>
+                    }
+                </p>
+                <partial name="_UsoRete" model="rete.Uso" />
+            </a>
+        }
+    </div>
+}
