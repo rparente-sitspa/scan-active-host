@@ -1,18 +1,14 @@
 {
-  "name": "scan-active-host",
+  "name": "ip-monitor",
   "version": "0.1.0",
   "private": true,
-  "description": "Individua gli host attivi in una sottorete IPv4",
+  "description": "Monitoraggio della presenza degli indirizzi IP sulla rete",
   "type": "module",
-  "bin": {
-    "scan-active-host": "src/cli.js"
-  },
   "scripts": {
-    "start": "node src/cli.js",
-    "test": "node --test",
+    "test": "dotnet test",
     "prepare": "husky",
-    "lint": "eslint . && prettier --check .",
-    "format": "prettier --write .",
+    "lint": "dotnet format IpMonitor.slnx --verify-no-changes && prettier --check .",
+    "format": "dotnet format IpMonitor.slnx && prettier --write .",
     "spec": "openspec validate --all --strict --no-interactive"
   },
   "engines": {
@@ -21,26 +17,22 @@
   "devDependencies": {
     "@commitlint/cli": "^21.3.0",
     "@commitlint/config-conventional": "^21.3.0",
-    "@eslint/js": "^10.0.1",
     "@fission-ai/openspec": "1.17.0",
-    "eslint": "^10.16.0",
-    "globals": "^17.15.0",
     "husky": "^9.1.7",
     "lint-staged": "^17.7.0",
     "prettier": "^3.10.2"
-  },
-  "lint-staged": {
-    "*.js": [
-      "eslint --fix",
-      "prettier --write"
-    ],
-    "*.{json,md,yml}": [
-      "prettier --write"
-    ]
   },
   "overrides": {
     "@fission-ai/openspec": {
       "cross-spawn": "^7.1.2"
     }
+  },
+  "lint-staged": {
+    "*.cs": [
+      "dotnet format IpMonitor.slnx --include"
+    ],
+    "*.{js,json,md,yml}": [
+      "prettier --write"
+    ]
   }
 }

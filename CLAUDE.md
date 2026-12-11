@@ -1,9 +1,17 @@
 # Istruzioni per gli agenti
 
 - Leggi CONTRIBUTING.md: valgono le stesse regole delle persone.
-- Node è fissato in `.nvmrc`; usa npm (niente yarn/pnpm). Non aggiungere dipendenze senza chiederlo.
-- Codice in `src/` come ES module; logica in funzioni pure testabili, I/O di rete in `src/scan.js`.
-- Test con il runner integrato (`node --test`), in `test/*.test.js`. Ogni modifica ha il suo test.
+- Applicazione .NET 10 (SDK fissato in `global.json`). npm serve solo per gli strumenti di sviluppo.
+- Versioni dei pacchetti NuGet solo in `Directory.Packages.props`. Non aggiungere dipendenze senza chiederlo.
+- Struttura:
+  - `src/IpMonitor.Core`: dominio, EF Core (SQLite), ciclo di scansione, sonde di rete dietro interfacce;
+  - `src/IpMonitor.Service`: host ASP.NET Core che gira come servizio Windows;
+  - `tests/IpMonitor.Core.Tests`: xUnit v3. Il tempo si controlla con `FakeTimeProvider`, la rete con sonde finte.
+- Ogni modifica ha il suo test. Scrivi prima il test.
+- Orari sempre in UTC; il giorno della presenza usa il fuso del server.
+- Il servizio legge soltanto: mai scrivere su rete, DNS o DHCP.
+- Schema del database: modifica le entità e crea una migrazione con
+  `dotnet tool restore`, poi `dotnet ef migrations add <Nome> --project src/IpMonitor.Core --output-dir Data/Migrations`.
 - Prima di un commit: `npm run lint`, `npm test` e `npm run spec`. Messaggi in formato Conventional Commits.
 - Non saltare gli hook (`--no-verify`) e non fare push su `main`: tutto passa da una PR.
 

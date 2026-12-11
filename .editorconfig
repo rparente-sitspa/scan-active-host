@@ -10,3 +10,67 @@ trim_trailing_whitespace = true
 
 [*.md]
 trim_trailing_whitespace = false
+
+[*.{csproj,props,targets,slnx,config,xml}]
+indent_size = 2
+
+[*.cs]
+indent_size = 4
+
+# Struttura dei file
+csharp_style_namespace_declarations = file_scoped:warning
+csharp_using_directive_placement = outside_namespace:warning
+dotnet_sort_system_directives_first = true
+dotnet_separate_import_directive_groups = false
+
+# Stile
+csharp_new_line_before_open_brace = all
+csharp_prefer_braces = when_multiline:warning
+csharp_style_var_for_built_in_types = true:suggestion
+csharp_style_var_when_type_is_apparent = true:suggestion
+csharp_style_expression_bodied_methods = when_on_single_line:suggestion
+csharp_prefer_simple_using_statement = true:suggestion
+dotnet_style_require_accessibility_modifiers = for_non_interface_members:warning
+dotnet_style_readonly_field = true:warning
+dotnet_style_prefer_collection_expression = when_types_loosely_match:suggestion
+
+# Nomi: campi privati con _camelCase, campi statici privati con s_camelCase
+dotnet_naming_rule.costanti.symbols = costanti
+dotnet_naming_rule.costanti.style = pascal
+dotnet_naming_rule.costanti.severity = warning
+dotnet_naming_symbols.costanti.applicable_kinds = field
+dotnet_naming_symbols.costanti.required_modifiers = const
+dotnet_naming_style.pascal.capitalization = pascal_case
+
+dotnet_naming_rule.campi_statici_privati.symbols = campi_statici_privati
+dotnet_naming_rule.campi_statici_privati.style = s_camel
+dotnet_naming_rule.campi_statici_privati.severity = warning
+dotnet_naming_symbols.campi_statici_privati.applicable_kinds = field
+dotnet_naming_symbols.campi_statici_privati.applicable_accessibilities = private
+dotnet_naming_symbols.campi_statici_privati.required_modifiers = static
+dotnet_naming_style.s_camel.capitalization = camel_case
+dotnet_naming_style.s_camel.required_prefix = s_
+
+dotnet_naming_rule.campi_privati.symbols = campi_privati
+dotnet_naming_rule.campi_privati.style = underscore_camel
+dotnet_naming_rule.campi_privati.severity = warning
+dotnet_naming_symbols.campi_privati.applicable_kinds = field
+dotnet_naming_symbols.campi_privati.applicable_accessibilities = private
+dotnet_naming_style.underscore_camel.capitalization = camel_case
+dotnet_naming_style.underscore_camel.required_prefix = _
+
+# Regole di stile verificate anche in build (EnforceCodeStyleInBuild)
+dotnet_diagnostic.IDE0055.severity = warning
+dotnet_diagnostic.IDE0161.severity = warning
+dotnet_diagnostic.IDE0065.severity = warning
+dotnet_diagnostic.IDE1006.severity = warning
+
+[tests/**.cs]
+# Nei test i nomi descrittivi possono contenere _
+dotnet_diagnostic.CA1707.severity = none
+# Array inline nei dati dei test: leggibili e senza impatto sulle prestazioni
+dotnet_diagnostic.CA1861.severity = none
+
+[**/Migrations/*.cs]
+# Codice generato da EF Core
+generated_code = true

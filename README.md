@@ -1,19 +1,34 @@
-# ScanActiveHost
+# IP Monitor
 
-Individua gli host attivi in una sottorete IPv4 tentando una connessione TCP su una porta.
-Un host è considerato attivo se accetta o rifiuta la connessione (in entrambi i casi ha risposto).
+Rileva quali indirizzi IP sono presenti sulla rete e da quanto tempo, per individuare le
+prenotazioni DHCP e gli indirizzi statici che si possono recuperare.
 
-## Avvio
+Un unico servizio Windows fa la scansione oraria delle reti configurate (ping ICMP, DNS inverso,
+cache ARP del server) e salva i risultati in un database SQLite. Il servizio legge soltanto:
+non modifica mai rete, DNS o DHCP.
+
+Stato attuale: raccolta dei dati. Interfaccia web e script di installazione arrivano nelle
+prossime versioni (vedi `openspec/changes/`).
+
+## Requisiti
+
+- [.NET SDK 10](https://dotnet.microsoft.com/download/dotnet/10.0) — la versione esatta è in `global.json`
+- Node (versione in `.nvmrc`) per gli strumenti di sviluppo: hook di Git, Prettier, OpenSpec
+
+## Avvio in sviluppo
 
     nvm use
     npm install
-    npm start -- 192.168.1.0/24 --port 443 --timeout 500
+    dotnet run --project src/IpMonitor.Service
 
-Opzioni: `--port` (predefinita 80), `--timeout` in ms (1000), `--concurrency` (64).
-Le reti più grandi di una /16 vengono rifiutate.
-
-Usa lo strumento solo su reti che amministri o per cui hai l'autorizzazione.
+Il database viene creato in `src/IpMonitor.Service/data/ipmonitor.db` (percorso in `appsettings.json`,
+relativo alla cartella dell'applicazione). Al primo avvio in sviluppo viene creata la rete di prova
+`127.0.0.0/30`, definita in `src/IpMonitor.Service/appsettings.Development.json`; il primo ciclo parte
+dopo circa 10 secondi. Il servizio ascolta solo su http://localhost:5080 (`/health`): finché non c'è
+il login, non va esposto in rete.
 
 ## Test
 
-    npm test
+    npm test          # dotnet test
+    npm run lint      # dotnet format e Prettier
+    npm run spec      # validazione delle specifiche OpenSpec

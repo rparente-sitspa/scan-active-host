@@ -2,3 +2,5 @@ package-lock.json
 CHANGELOG.md
 .claude/skills/
 .claude/commands/
+**/packages.lock.json
+**/Migrations/
