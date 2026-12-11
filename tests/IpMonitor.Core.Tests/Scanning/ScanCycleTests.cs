@@ -31,10 +31,10 @@ public sealed class ScanCycleTests : IAsyncLifetime
 
     public ValueTask DisposeAsync() => _database.DisposeAsync();
 
-    private async Task<Network> AggiungiReteAsync(string nome, string cidr)
+    private async Task<Network> AggiungiReteAsync(string nome, string cidr, NetworkParameters? parametri = null)
     {
         await using var db = _database.CreateContext();
-        return await new NetworkService(db, _time).AddAsync(nome, cidr, null, Ct);
+        return await new NetworkService(db, _time).AddAsync(nome, cidr, null, parametri ?? NetworkParameters.None, Ct);
     }
 
     private async Task<ScanRun> ScansionaAsync(DateTimeOffset? quando = null, IReadOnlyCollection<int>? reti = null)
@@ -168,6 +168,63 @@ public sealed class ScanCycleTests : IAsyncLifetime
 
         Assert.Equal(2, ciclo.IpControllati);
         Assert.Equal([uffici.Id], await RetiDelCicloAsync(ciclo.Id));
+    }
+
+    // --- Parametri per rete (spec scansione e storico-ip, design D21)
+
+    [Fact]
+    public async Task Ogni_rete_usa_i_suoi_ping_contemporanei_e_le_reti_vanno_una_alla_volta()
+    {
+        await using (var db = _database.CreateContext())
+        {
+            await new SettingsService(db).SaveAsync(new ScanSettings { Parallelism = 8 }, Ct);
+        }
+
+        await AggiungiReteAsync("Uffici", "10.100.2.0/27");
+        await AggiungiReteAsync("Ospiti", "10.100.9.0/27", new NetworkParameters { Parallelism = 2 });
+
+        await ScansionaAsync();
+
+        var uffici = _pinger.Ping.Where(p => p.Indirizzo.StartsWith("10.100.2.", StringComparison.Ordinal)).ToList();
+        var ospiti = _pinger.Ping.Where(p => p.Indirizzo.StartsWith("10.100.9.", StringComparison.Ordinal)).ToList();
+        Assert.Equal((30, 30), (uffici.Count, ospiti.Count));
+        Assert.InRange(uffici.Max(p => p.Contemporanei), 3, 8);
+        Assert.InRange(ospiti.Max(p => p.Contemporanei), 1, 2);
+        Assert.True(uffici.Max(p => p.Fine) < ospiti.Min(p => p.Inizio), "Le reti si scansionano una alla volta, in ordine di id");
+    }
+
+    [Fact]
+    public async Task Timeout_tentativi_e_server_dns_sono_quelli_della_rete()
+    {
+        await using (var db = _database.CreateContext())
+        {
+            await new SettingsService(db).SaveAsync(new ScanSettings { TimeoutMs = 1000, Attempts = 2, DnsServer = "10.100.1.10" }, Ct);
+        }
+
+        await AggiungiReteAsync("Uffici", "10.100.2.0/30");
+        await AggiungiReteAsync("Remota", "10.100.3.0/30", new NetworkParameters { TimeoutMs = 3000, Attempts = 4, DnsServer = "10.100.9.10" });
+
+        await ScansionaAsync();
+
+        Assert.All(_pinger.Ping.Where(p => p.Indirizzo.StartsWith("10.100.2.", StringComparison.Ordinal)), p => Assert.Equal((1000, 2), (p.Timeout, p.Tentativi)));
+        Assert.All(_pinger.Ping.Where(p => p.Indirizzo.StartsWith("10.100.3.", StringComparison.Ordinal)), p => Assert.Equal((3000, 4), (p.Timeout, p.Tentativi)));
+        Assert.Equal(("10.100.1.10", "10.100.9.10"), (_dns.ServerPerIndirizzo["10.100.2.1"], _dns.ServerPerIndirizzo["10.100.3.1"]));
+    }
+
+    [Fact]
+    public async Task La_pulizia_usa_la_conservazione_di_ogni_rete()
+    {
+        await AggiungiReteAsync("Uffici", "10.100.2.0/30");
+        await AggiungiReteAsync("Ospiti", "10.100.9.0/30", new NetworkParameters { RetentionDays = 30 });
+
+        await ScansionaAsync(new DateTimeOffset(2026, 10, 1, 9, 0, 0, TimeSpan.Zero)); // 70 giorni prima del secondo ciclo
+        await ScansionaAsync(Ora(10, 9));
+
+        var rimasti = await ConDbAsync(db => db.PingSamples
+            .Join(db.IpAddresses, p => p.IpId, i => i.Id, (p, i) => new { p.ScanRunId, i.Indirizzo })
+            .ToListAsync(Ct));
+        Assert.Equal(2, rimasti.Count(r => r.Indirizzo.StartsWith("10.100.9.", StringComparison.Ordinal)));
+        Assert.Equal(4, rimasti.Count(r => r.Indirizzo.StartsWith("10.100.2.", StringComparison.Ordinal)));
     }
 
     [Fact]

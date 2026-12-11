@@ -43,7 +43,7 @@ public sealed class IpDetailService(IpMonitorDbContext db, IpListService list, I
         }
 
         // La riga viene dall'elenco: così giorni fa, presenza e tasso sono per costruzione gli stessi delle due pagine.
-        var (rows, windowDays) = await list.LoadAllAsync(cancellationToken).ConfigureAwait(false);
+        var rows = await list.LoadAllAsync(cancellationToken).ConfigureAwait(false);
         var row = rows.Single(r => r.Id == ipId);
 
         var nomi = await db.HostnameHistory.AsNoTracking()
@@ -77,6 +77,6 @@ public sealed class IpDetailService(IpMonitorDbContext db, IpListService list, I
             risposte,
             PresenceCalendar.Build(today, presenza.Select(d => (d.Data, d.Scansioni, d.Risposte))),
             await status.GetAsync(ipId, cancellationToken).ConfigureAwait(false),
-            windowDays);
+            row.WindowDays);
     }
 }

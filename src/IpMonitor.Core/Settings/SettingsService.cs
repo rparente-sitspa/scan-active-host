@@ -49,6 +49,58 @@ public sealed class SettingsService(IpMonitorDbContext db)
         return errors;
     }
 
+    /// <summary>
+    /// Gli errori dei soli valori propri impostati in una rete, per chiave dell'impostazione: gli intervalli ammessi
+    /// sono quelli dei predefiniti. Vuoto se è tutto valido.
+    /// </summary>
+    public static Dictionary<string, string> FieldErrors(NetworkParameters parameters)
+    {
+        ArgumentNullException.ThrowIfNull(parameters);
+        var set = new HashSet<string>();
+        void Mark(object? value, string key)
+        {
+            if (value is not null)
+            {
+                set.Add(key);
+            }
+        }
+
+        Mark(parameters.IntervalMinutes, SettingKeys.IntervalMinutes);
+        Mark(parameters.Parallelism, SettingKeys.Parallelism);
+        Mark(parameters.TimeoutMs, SettingKeys.TimeoutMs);
+        Mark(parameters.Attempts, SettingKeys.Attempts);
+        Mark(parameters.DnsServer, SettingKeys.DnsServer);
+        Mark(parameters.RetentionDays, SettingKeys.RetentionDays);
+        Mark(parameters.MetricsWindowDays, SettingKeys.MetricsWindowDays);
+
+        // Sopra i valori standard, che sono validi: gli errori possono venire solo dai valori della rete.
+        return FieldErrors(parameters.ApplyTo(new ScanSettings()))
+            .Where(e => set.Contains(e.Key))
+            .ToDictionary(e => e.Key, e => e.Value);
+    }
+
+    /// <summary>I parametri effettivi di ogni rete, attiva o no: il valore proprio della rete, altrimenti il predefinito.</summary>
+    public async Task<Dictionary<int, ScanSettings>> LoadForNetworksAsync(CancellationToken cancellationToken = default)
+    {
+        var defaults = await LoadAsync(cancellationToken).ConfigureAwait(false);
+        var networks = await db.Networks.AsNoTracking().ToListAsync(cancellationToken).ConfigureAwait(false);
+        return networks.ToDictionary(n => n.Id, n => NetworkParameters.Of(n).ApplyTo(defaults));
+    }
+
+    /// <summary>
+    /// L'intervallo più breve tra le reti attive, o il predefinito se non ce ne sono: la misura di "in ritardo" per lo
+    /// storico e la home.
+    /// </summary>
+    public async Task<TimeSpan> ShortestActiveIntervalAsync(CancellationToken cancellationToken = default)
+    {
+        var defaults = await LoadAsync(cancellationToken).ConfigureAwait(false);
+        var active = await db.Networks.AsNoTracking().Where(n => n.Attiva).ToListAsync(cancellationToken).ConfigureAwait(false);
+        var minutes = active.Count == 0
+            ? defaults.IntervalMinutes
+            : active.Min(n => NetworkParameters.Of(n).ApplyTo(defaults).IntervalMinutes);
+        return TimeSpan.FromMinutes(minutes);
+    }
+
     public async Task<ScanSettings> LoadAsync(CancellationToken cancellationToken = default)
     {
         var stored = await db.Settings.AsNoTracking()

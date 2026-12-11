@@ -91,7 +91,7 @@ public sealed partial class ScanHistoryService(
             .ToListAsync(cancellationToken).ConfigureAwait(false);
         var names = await NetworkNamesAsync([.. runs.Select(r => r.Id)], cancellationToken).ConfigureAwait(false);
 
-        var interval = TimeSpan.FromMinutes((await settings.LoadAsync(cancellationToken).ConfigureAwait(false)).IntervalMinutes);
+        var interval = await settings.ShortestActiveIntervalAsync(cancellationToken).ConfigureAwait(false);
         var threshold = interval * GapFactor;
 
         var rows = new List<ScanHistoryEntry>();
@@ -140,7 +140,7 @@ public sealed partial class ScanHistoryService(
             .ToList();
         var perIp = samples.ConvertAll(s => new ScanRunIpResult(s.Id, s.Indirizzo, networks[s.NetworkId].Nome, s.Riuscito, s.RttMs));
 
-        var expired = run.Inizio < await RetentionCutoffAsync(cancellationToken).ConfigureAwait(false);
+        var expired = run.Inizio < await RetentionCutoffAsync(run.Id, cancellationToken).ConfigureAwait(false);
         return new ScanRunDetail(entry, perNetwork, perIp, CampioniScaduti: expired && perIp.Count == 0, Eliminabile: !entry.InCorso && !expired);
     }
 
@@ -170,7 +170,7 @@ public sealed partial class ScanHistoryService(
             return ScanDeleteResult.ScanRunning;
         }
 
-        if (run.Inizio < await RetentionCutoffAsync(cancellationToken).ConfigureAwait(false))
+        if (run.Inizio < await RetentionCutoffAsync(run.Id, cancellationToken).ConfigureAwait(false))
         {
             return ScanDeleteResult.Expired;
         }
@@ -259,9 +259,30 @@ public sealed partial class ScanHistoryService(
         }
     }
 
-    private async Task<DateTime> RetentionCutoffAsync(CancellationToken cancellationToken)
+    /// <summary>
+    /// Il limite della conservazione per un ciclo: la più breve tra le sue reti (registrate o, per i cicli precedenti
+    /// alla registrazione, quelle degli IP campionati), o la predefinita se non se ne conosce nessuna.
+    /// </summary>
+    private async Task<DateTime> RetentionCutoffAsync(int runId, CancellationToken cancellationToken)
     {
-        var retention = (await settings.LoadAsync(cancellationToken).ConfigureAwait(false)).RetentionDays;
+        var networkIds = await db.ScanRunNetworks.AsNoTracking()
+            .Where(r => r.ScanRunId == runId)
+            .Select(r => r.NetworkId)
+            .ToListAsync(cancellationToken).ConfigureAwait(false);
+        if (networkIds.Count == 0)
+        {
+            networkIds = await db.PingSamples.AsNoTracking()
+                .Where(p => p.ScanRunId == runId)
+                .Join(db.IpAddresses, p => p.IpId, i => i.Id, (p, i) => i.NetworkId)
+                .Distinct()
+                .ToListAsync(cancellationToken).ConfigureAwait(false);
+        }
+
+        var perNetwork = await settings.LoadForNetworksAsync(cancellationToken).ConfigureAwait(false);
+        var retentions = networkIds.Where(perNetwork.ContainsKey).Select(id => perNetwork[id].RetentionDays).ToList();
+        var retention = retentions.Count > 0
+            ? retentions.Min()
+            : (await settings.LoadAsync(cancellationToken).ConfigureAwait(false)).RetentionDays;
         return time.GetUtcNow().UtcDateTime.AddDays(-retention);
     }
 

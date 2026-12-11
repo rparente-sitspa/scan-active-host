@@ -129,7 +129,7 @@ public sealed class ScanSchedulerTests : IAsyncLifetime
     }
 
     [Fact]
-    public async Task La_scansione_immediata_passa_le_reti_scelte_e_il_ciclo_pianificato_tutte()
+    public async Task La_scansione_immediata_passa_le_reti_scelte_e_il_ciclo_pianificato_quelle_in_scadenza()
     {
         await AvanzaAsync(TimeSpan.FromMinutes(1));
 
@@ -138,9 +138,9 @@ public sealed class ScanSchedulerTests : IAsyncLifetime
         await AvanzaAsync(TimeSpan.FromMinutes(60));
 
         Assert.Equal(3, _runner.Reti.Count);
-        Assert.Null(_runner.Reti[0]);
+        Assert.Equal([1], Assert.IsType<int[]>(_runner.Reti[0]));
         Assert.Equal([7], Assert.IsType<int[]>(_runner.Reti[1]));
-        Assert.Null(_runner.Reti[2]);
+        Assert.Equal([1], Assert.IsType<int[]>(_runner.Reti[2]));
     }
 
     [Fact]
@@ -191,12 +191,77 @@ public sealed class ScanSchedulerTests : IAsyncLifetime
         Assert.Single(_runner.Inizi);
     }
 
+    // --- Pianificazione per rete (spec scansione, design D20)
+
+    [Fact]
+    public async Task Il_primo_ciclo_scansiona_tutte_le_reti_attive()
+    {
+        _runner.Intervalli = new() { [1] = TimeSpan.FromMinutes(60), [2] = TimeSpan.FromMinutes(15) };
+
+        await AvanzaAsync(TimeSpan.FromMinutes(1));
+
+        Assert.Equal([1, 2], Assert.IsType<int[]>(Assert.Single(_runner.Reti)));
+    }
+
+    [Fact]
+    public async Task Ogni_rete_ha_il_suo_intervallo()
+    {
+        _runner.Intervalli = new() { [1] = TimeSpan.FromMinutes(60), [2] = TimeSpan.FromMinutes(15) };
+
+        await AvanzaAsync(TimeSpan.FromMinutes(61));
+
+        Assert.Equal(5, _runner.Inizi.Count);
+        Assert.Equal([[1, 2], [2], [2], [2], [1, 2]], _runner.Reti.Select(r => Assert.IsType<int[]>(r)));
+        Assert.Equal(
+            [TimeSpan.Zero, TimeSpan.FromMinutes(15), TimeSpan.FromMinutes(30), TimeSpan.FromMinutes(45), TimeSpan.FromMinutes(60)],
+            _runner.Inizi.Select(i => i - _runner.Inizi[0]));
+    }
+
+    [Fact]
+    public async Task Una_rete_nuova_viene_scansionata_entro_un_minuto()
+    {
+        await AvanzaAsync(TimeSpan.FromMinutes(5));
+        _runner.Intervalli = new() { [1] = TimeSpan.FromMinutes(60), [3] = TimeSpan.FromMinutes(60) };
+
+        await AvanzaAsync(TimeSpan.FromMinutes(1));
+
+        Assert.Equal(2, _runner.Inizi.Count);
+        Assert.Equal([3], Assert.IsType<int[]>(_runner.Reti[1]));
+    }
+
+    [Fact]
+    public async Task Senza_reti_attive_non_parte_nessun_ciclo()
+    {
+        _runner.Intervalli = [];
+
+        await AvanzaAsync(TimeSpan.FromMinutes(5));
+
+        Assert.Empty(_runner.Inizi);
+    }
+
+    [Fact]
+    public async Task La_scansione_immediata_non_sposta_le_scadenze_delle_reti()
+    {
+        _runner.Intervalli = new() { [1] = TimeSpan.FromMinutes(60), [2] = TimeSpan.FromMinutes(60) };
+        await AvanzaAsync(TimeSpan.FromMinutes(1));
+        await AvanzaAsync(TimeSpan.FromMinutes(20));
+
+        Assert.Equal(ScanRequestResult.Accepted, _scheduler.RequestImmediateScan([2]));
+        await AttendiCheAspettiAsync();
+        await AvanzaAsync(TimeSpan.FromMinutes(40));
+
+        Assert.Equal(3, _runner.Inizi.Count);
+        Assert.Equal([1, 2], Assert.IsType<int[]>(_runner.Reti[2]));
+        Assert.Equal(TimeSpan.FromHours(1), _runner.Inizi[2] - _runner.Inizi[0]);
+    }
+
     private sealed class FakeRunner(FakeTimeProvider time) : IScanRunner
     {
         private readonly Lock _lock = new();
         private TaskCompletionSource _blocco = CompletedSource();
         private readonly TaskCompletionSource _iniziato = new(TaskCreationOptions.RunContinuationsAsynchronously);
         private int _inCorso;
+        private Dictionary<int, TimeSpan> _intervalli = new() { [1] = TimeSpan.FromMinutes(60) };
 
         public List<DateTimeOffset> Inizi { get; } = [];
 
@@ -207,7 +272,31 @@ public sealed class ScanSchedulerTests : IAsyncLifetime
 
         public int MassimoContemporanei { get; private set; }
 
-        public TimeSpan Intervallo { get; set; } = TimeSpan.FromMinutes(60);
+        /// <summary>Gli intervalli delle reti attive; all'inizio la sola rete 1, ogni ora.</summary>
+        public Dictionary<int, TimeSpan> Intervalli
+        {
+            get
+            {
+                lock (_lock)
+                {
+                    return new(_intervalli);
+                }
+            }
+
+            set
+            {
+                lock (_lock)
+                {
+                    _intervalli = new(value);
+                }
+            }
+        }
+
+        /// <summary>Lo stesso intervallo per tutte le reti attive.</summary>
+        public TimeSpan Intervallo
+        {
+            set => Intervalli = Intervalli.Keys.ToDictionary(k => k, _ => value);
+        }
 
         public void Blocca() => _blocco = new(TaskCreationOptions.RunContinuationsAsynchronously);
 
@@ -238,7 +327,8 @@ public sealed class ScanSchedulerTests : IAsyncLifetime
             }
         }
 
-        public Task<TimeSpan> GetIntervalAsync(CancellationToken cancellationToken) => Task.FromResult(Intervallo);
+        public Task<IReadOnlyDictionary<int, TimeSpan>> GetIntervalsAsync(CancellationToken cancellationToken) =>
+            Task.FromResult<IReadOnlyDictionary<int, TimeSpan>>(Intervalli);
 
         private static TaskCompletionSource CompletedSource()
         {

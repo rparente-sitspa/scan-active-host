@@ -31,13 +31,31 @@ public class HomeTests
         var pagina = await browser.GetAsync("/");
 
         Assert.Equal(HttpStatusCode.OK, pagina.Stato);
-        Assert.Contains($"href=\"/reti/{uffici}\"", pagina.Html, StringComparison.Ordinal);
+        Assert.Contains($"href=\"/ip?rete={uffici}\"", pagina.Html, StringComparison.Ordinal);
         Assert.Contains("10.100.2.0/24", pagina.Html, StringComparison.Ordinal);
         Assert.Contains("<meter min=\"0\" max=\"254\" value=\"54\">21%</meter>", pagina.Html, StringComparison.Ordinal);
         Assert.Contains("<strong>54</strong> usati", pagina.Html, StringComparison.Ordinal);
         Assert.Contains("<strong>200</strong> liberi", pagina.Html, StringComparison.Ordinal);
         Assert.Contains("Ultima scansione: nessuna scansione eseguita", pagina.Html, StringComparison.Ordinal);
         Assert.Contains("href=\"/home/reti\"", pagina.Html, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public async Task Il_riquadro_porta_all_elenco_ip_filtrato_per_la_rete()
+    {
+        await using var app = await IpMonitorFactory.CreateAsync();
+        var uffici = await Dati.ReteAsync(app, "Uffici", "10.100.2.0/24");
+        var produzione = await Dati.ReteAsync(app, "Produzione", "10.100.5.0/24");
+        await Dati.IpAsync(app, uffici, "10.100.2.15", 0);
+        await Dati.IpAsync(app, produzione, "10.100.5.1", 0);
+        using var browser = await Utenti.BrowserConAsync(app, Roles.Lettore);
+
+        Assert.Contains($"href=\"/ip?rete={uffici}\"", (await browser.GetAsync("/")).Html, StringComparison.Ordinal);
+        var elenco = (await browser.GetAsync($"/ip?rete={uffici}")).Html;
+
+        Assert.Contains($"<option value=\"{uffici}\" selected=\"selected\">Uffici</option>", elenco, StringComparison.Ordinal);
+        Assert.Contains("10.100.2.15", elenco, StringComparison.Ordinal);
+        Assert.DoesNotContain("10.100.5.1", elenco, StringComparison.Ordinal);
     }
 
     [Fact]
@@ -51,9 +69,9 @@ public class HomeTests
         var perLettore = (await lettore.GetAsync("/")).Html;
 
         Assert.Contains("Nessuna rete configurata", perAdmin, StringComparison.Ordinal);
-        Assert.Contains("href=\"/reti/nuova\"", perAdmin, StringComparison.Ordinal);
+        Assert.Contains("href=\"/impostazioni/reti/nuova\"", perAdmin, StringComparison.Ordinal);
         Assert.Contains("Nessuna rete configurata", perLettore, StringComparison.Ordinal);
-        Assert.DoesNotContain("href=\"/reti/nuova\"", perLettore, StringComparison.Ordinal);
+        Assert.DoesNotContain("href=\"/impostazioni/reti/nuova\"", perLettore, StringComparison.Ordinal);
     }
 
     [Fact]
@@ -76,10 +94,10 @@ public class HomeTests
         Assert.Equal("/", salvataggio.Destinazione);
         var home = (await lettore.GetAsync("/")).Html;
         Assert.Contains("Reti della home salvate", home, StringComparison.Ordinal);
-        Assert.Contains($"href=\"/reti/{uffici}\"", home, StringComparison.Ordinal);
-        Assert.Contains($"href=\"/reti/{server}\"", home, StringComparison.Ordinal);
-        Assert.DoesNotContain($"href=\"/reti/{produzione}\"", home, StringComparison.Ordinal);
-        Assert.Contains($"href=\"/reti/{produzione}\"", (await altro.GetAsync("/")).Html, StringComparison.Ordinal);
+        Assert.Contains($"href=\"/ip?rete={uffici}\"", home, StringComparison.Ordinal);
+        Assert.Contains($"href=\"/ip?rete={server}\"", home, StringComparison.Ordinal);
+        Assert.DoesNotContain($"href=\"/ip?rete={produzione}\"", home, StringComparison.Ordinal);
+        Assert.Contains($"href=\"/ip?rete={produzione}\"", (await altro.GetAsync("/")).Html, StringComparison.Ordinal);
     }
 
     [Fact]
@@ -113,7 +131,7 @@ public class HomeTests
         await lettore.PostAsync("/home/reti", [new("Reti", Id(magazzino))]);
         var home = (await lettore.GetAsync("/")).Html;
 
-        Assert.Contains($"href=\"/reti/{magazzino}\"", home, StringComparison.Ordinal);
+        Assert.Contains($"href=\"/ip?rete={magazzino}\"", home, StringComparison.Ordinal);
         Assert.Contains("non attiva", home, StringComparison.Ordinal);
     }
 }

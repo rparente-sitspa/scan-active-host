@@ -84,7 +84,8 @@ public sealed class IpMonitorFactory : WebApplicationFactory<Program>
 
         public Task RunCycleAsync(IReadOnlyCollection<int>? networkIds, CancellationToken cancellationToken) => Task.CompletedTask;
 
-        public Task<TimeSpan> GetIntervalAsync(CancellationToken cancellationToken) => Task.FromResult(TimeSpan.FromHours(1));
+        public Task<IReadOnlyDictionary<int, TimeSpan>> GetIntervalsAsync(CancellationToken cancellationToken) =>
+            Task.FromResult<IReadOnlyDictionary<int, TimeSpan>>(new Dictionary<int, TimeSpan>());
     }
 }
 

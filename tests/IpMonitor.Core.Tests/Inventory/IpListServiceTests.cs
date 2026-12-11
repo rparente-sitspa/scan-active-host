@@ -16,6 +16,7 @@ public class IpListServiceTests
 
         var riga = Assert.Single(risultato.Rows);
         Assert.Equal(30, risultato.WindowDays);
+        Assert.Equal(30, riga.WindowDays);
         Assert.Equal(1, risultato.Total);
         Assert.Equal(id, riga.Id);
         Assert.Equal(("10.100.2.15", "Uffici", "pc-015.sit.local", "00-11-22-33-44-55"), (riga.Indirizzo, riga.Rete, riga.Nome, riga.Mac));
@@ -24,6 +25,49 @@ public class IpListServiceTests
         Assert.Equal((18, 30), (riga.GiorniPresenza, riga.GiorniScansionati));
         Assert.Equal(100.0 * 18 * 16 / 720, riga.Tasso);
         Assert.Equal(IpState.InUso, riga.Stato);
+    }
+
+    [Fact]
+    public async Task Ogni_ip_usa_la_finestra_delle_metriche_della_sua_rete()
+    {
+        await using var s = await Scenario.CreateAsync();
+        var uffici = await s.ReteAsync("Uffici", "10.100.2.0/24");
+        var server = await s.ReteAsync("Server", "10.100.9.0/24", finestraGiorni: 7);
+        await s.IpAsync(uffici, "10.100.2.15", 0, presenza: Scenario.Presenza(7));
+        await s.IpAsync(server, "10.100.9.1", 0, presenza: Scenario.Presenza(7));
+
+        var risultato = await s.CaricaAsync();
+
+        var pc = risultato.Rows.Single(r => r.Indirizzo == "10.100.2.15");
+        var srv = risultato.Rows.Single(r => r.Indirizzo == "10.100.9.1");
+        Assert.Equal((30, 7, 30), (pc.WindowDays, pc.GiorniPresenza, pc.GiorniScansionati));
+        Assert.Equal((7, 7, 7, 100.0), (srv.WindowDays, srv.GiorniPresenza, srv.GiorniScansionati, srv.Tasso));
+        Assert.Null(risultato.WindowDays);
+    }
+
+    [Fact]
+    public async Task La_finestra_dell_elenco_e_quella_delle_reti_filtrate()
+    {
+        await using var s = await Scenario.CreateAsync();
+        var uffici = await s.ReteAsync("Uffici", "10.100.2.0/24");
+        var server = await s.ReteAsync("Server", "10.100.9.0/24", finestraGiorni: 7);
+        await s.IpAsync(uffici, "10.100.2.15", 0);
+
+        Assert.Equal(7, (await s.CaricaAsync($"rete={server}")).WindowDays);
+        Assert.Equal(30, (await s.CaricaAsync($"rete={uffici}")).WindowDays);
+        Assert.Null((await s.CaricaAsync($"rete={uffici}&rete={server}")).WindowDays);
+    }
+
+    [Fact]
+    public async Task Il_filtro_di_presenza_usa_la_finestra_della_rete()
+    {
+        await using var s = await Scenario.CreateAsync();
+        var uffici = await s.ReteAsync("Uffici", "10.100.2.0/24");
+        var server = await s.ReteAsync("Server", "10.100.9.0/24", finestraGiorni: 7);
+        await s.IpAsync(uffici, "10.100.2.15", 0, presenza: Scenario.Presenza(10));
+        await s.IpAsync(server, "10.100.9.1", 0, presenza: Scenario.Presenza(10));
+
+        Assert.Equal(["10.100.9.1"], await s.IndirizziAsync("presenza_sotto=8"));
     }
 
     [Fact]

@@ -48,6 +48,7 @@ public partial class IpMonitorDbContext(DbContextOptions<IpMonitorDbContext> opt
             e.Property(n => n.Nome).HasMaxLength(100);
             e.Property(n => n.Cidr).HasMaxLength(18);
             e.Property(n => n.Descrizione).HasMaxLength(500);
+            e.Property(n => n.ServerDns).HasMaxLength(15);
         });
 
         modelBuilder.Entity<IpAddress>(e =>

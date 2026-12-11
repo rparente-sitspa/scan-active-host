@@ -21,6 +21,22 @@ public class Network
     public bool CollegataAlServer { get; set; }
 
     public DateTime CreataIl { get; set; }
+
+    // Parametri propri della rete (design D19): null vuol dire "usa il predefinito delle impostazioni".
+
+    public int? IntervalloMinuti { get; set; }
+
+    public int? Parallelismo { get; set; }
+
+    public int? TimeoutMs { get; set; }
+
+    public int? Tentativi { get; set; }
+
+    public string? ServerDns { get; set; }
+
+    public int? ConservazioneGiorni { get; set; }
+
+    public int? FinestraMetricheGiorni { get; set; }
 }
 
 /// <summary>Stato corrente di un indirizzo IP. Un indirizzo ha una sola riga in tutto il database.</summary>

@@ -179,6 +179,10 @@ namespace IpMonitor.Core.Data.Migrations
                         .HasColumnType("INTEGER")
                         .HasColumnName("collegata_al_server");
 
+                    b.Property<int?>("ConservazioneGiorni")
+                        .HasColumnType("INTEGER")
+                        .HasColumnName("conservazione_giorni");
+
                     b.Property<DateTime>("CreataIl")
                         .HasColumnType("TEXT")
                         .HasColumnName("creata_il");
@@ -188,11 +192,36 @@ namespace IpMonitor.Core.Data.Migrations
                         .HasColumnType("TEXT")
                         .HasColumnName("descrizione");
 
+                    b.Property<int?>("FinestraMetricheGiorni")
+                        .HasColumnType("INTEGER")
+                        .HasColumnName("finestra_metriche_giorni");
+
+                    b.Property<int?>("IntervalloMinuti")
+                        .HasColumnType("INTEGER")
+                        .HasColumnName("intervallo_minuti");
+
                     b.Property<string>("Nome")
                         .IsRequired()
                         .HasMaxLength(100)
                         .HasColumnType("TEXT")
                         .HasColumnName("nome");
+
+                    b.Property<int?>("Parallelismo")
+                        .HasColumnType("INTEGER")
+                        .HasColumnName("parallelismo");
+
+                    b.Property<string>("ServerDns")
+                        .HasMaxLength(15)
+                        .HasColumnType("TEXT")
+                        .HasColumnName("server_dns");
+
+                    b.Property<int?>("Tentativi")
+                        .HasColumnType("INTEGER")
+                        .HasColumnName("tentativi");
+
+                    b.Property<int?>("TimeoutMs")
+                        .HasColumnType("INTEGER")
+                        .HasColumnName("timeout_ms");
 
                     b.HasKey("Id");
 

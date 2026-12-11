@@ -1,0 +1,8 @@
+@page "/impostazioni/reti/{id:int}"
+@model IpMonitor.Service.Pages.Amministrazione.Reti.ModificaModel
+@{
+    ViewData["Title"] = "Modifica rete";
+}
+<p><a href="/impostazioni">← Impostazioni</a></p>
+<h1>Modifica rete @Model.NomeAttuale</h1>
+<partial name="_ModuloRete" model="Model" />

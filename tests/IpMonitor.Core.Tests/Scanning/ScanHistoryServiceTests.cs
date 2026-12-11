@@ -131,6 +131,41 @@ public class ScanHistoryServiceTests
     }
 
     [Fact]
+    public async Task Il_buco_usa_l_intervallo_piu_breve_tra_le_reti_attive()
+    {
+        await using var s = await Scenario.CreateAsync();
+        await s.ReteAsync("Uffici", "10.100.2.0/24");
+        await s.ReteAsync("Server", "10.100.9.0/24", parametri: new NetworkParameters { IntervalMinutes = 15 });
+        await s.ReteAsync("Spenta", "10.100.7.0/24", attiva: false, parametri: new NetworkParameters { IntervalMinutes = 5 });
+        // Intervallo 15 minuti, soglia 22,5: c'è un buco solo tra il secondo e il terzo ciclo.
+        var inizio = new DateTime(2026, 12, 10, 9, 0, 0, DateTimeKind.Utc);
+        await CicliAsync(s, Ciclo(inizio), Ciclo(inizio.AddMinutes(20)), Ciclo(inizio.AddMinutes(45)));
+
+        var righe = (await PaginaAsync(s)).Righe;
+
+        Assert.Equal(4, righe.Count);
+        var buco = Assert.IsType<ScanGapEntry>(righe[1]);
+        Assert.Equal((inizio.AddMinutes(20), inizio.AddMinutes(45)), (buco.Dal, buco.Al));
+    }
+
+    [Theory]
+    [InlineData(false, false)]
+    [InlineData(true, true)]
+    public async Task La_scadenza_usa_la_conservazione_piu_breve_tra_le_reti_del_ciclo(bool conOspiti, bool scaduto)
+    {
+        await using var s = await Scenario.CreateAsync();
+        var uffici = await s.ReteAsync("Uffici", "10.100.2.0/24", parametri: new NetworkParameters { RetentionDays = 180 });
+        var ospiti = await s.ReteAsync("Ospiti", "10.100.5.0/24", parametri: new NetworkParameters { RetentionDays = 90 });
+        await s.ReteAsync("Breve", "10.100.6.0/24", parametri: new NetworkParameters { RetentionDays = 30 });
+        var id = await CicloConCampioniAsync(s, Scenario.Adesso.UtcDateTime.AddDays(-100), conOspiti ? [uffici, ospiti] : [uffici]);
+
+        var dettaglio = Assert.IsType<ScanRunDetail>(await DettaglioAsync(s, id));
+
+        Assert.Equal(scaduto, dettaglio.CampioniScaduti);
+        Assert.Equal(!scaduto, dettaglio.Eliminabile);
+    }
+
+    [Fact]
     public async Task Un_buco_di_piu_giorni_mostra_le_date()
     {
         await using var s = await Scenario.CreateAsync();

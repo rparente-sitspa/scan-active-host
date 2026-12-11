@@ -143,7 +143,7 @@ public class SessioneTests
 
 public class RuoliTests
 {
-    public static readonly TheoryData<string> PagineAmministrazione = ["/reti/nuova", "/scansioni", "/utenti", "/impostazioni"];
+    public static readonly TheoryData<string> PagineAmministrazione = ["/impostazioni/reti/nuova", "/scansioni", "/utenti", "/impostazioni"];
 
     [Theory]
     [MemberData(nameof(PagineAmministrazione))]
@@ -202,11 +202,14 @@ public class RuoliTests
             Assert.Contains(voce, menuAdmin, StringComparison.Ordinal);
         }
 
-        foreach (var voce in new[] { ">Home</a>", "href=\"/reti\"", "href=\"/ip\"" })
+        foreach (var voce in new[] { ">Home</a>", "href=\"/ip\"" })
         {
             Assert.Contains(voce, menuLettore, StringComparison.Ordinal);
             Assert.Contains(voce, menuAdmin, StringComparison.Ordinal);
         }
+
+        Assert.DoesNotContain("href=\"/reti\"", menuLettore, StringComparison.Ordinal);
+        Assert.DoesNotContain("href=\"/reti\"", menuAdmin, StringComparison.Ordinal);
     }
 }
 
@@ -229,7 +232,7 @@ public class CambioPasswordTests
 
         await browser.AccediAsync("admin", password);
 
-        foreach (var pagina in new[] { "/", "/ip", "/reti", "/utenti" })
+        foreach (var pagina in new[] { "/", "/ip", "/impostazioni", "/utenti" })
         {
             var risposta = await browser.GetAsync(pagina);
             Assert.Equal(HttpStatusCode.Redirect, risposta.Stato);

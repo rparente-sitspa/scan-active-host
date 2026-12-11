@@ -47,13 +47,13 @@ public class PagesTests
     public async Task Le_lettere_accentate_non_diventano_entita()
     {
         await using var app = await IpMonitorFactory.CreateAsync();
-        var uffici = await Dati.ReteAsync(app, "Uffici", "10.100.2.0/24");
-        using var browser = await Utenti.BrowserConAsync(app, IpMonitor.Core.Users.Roles.Lettore);
+        await Dati.ReteAsync(app, "Uffici", "10.100.2.0/24");
+        using var browser = await Utenti.BrowserConAsync(app, IpMonitor.Core.Users.Roles.Amministratore);
 
-        // I titoli dei conteggi sono stringhe C# codificate da Razor: devono restare leggibili nel sorgente.
-        var html = (await browser.GetAsync($"/reti/{uffici}")).Html;
+        // "sì" nella tabella delle reti è una stringa C# codificata da Razor: deve restare leggibile nel sorgente.
+        var html = (await browser.GetAsync("/impostazioni")).Html;
 
-        Assert.Contains("Non visti da più di 30 giorni", html, StringComparison.Ordinal);
-        Assert.DoesNotContain("&#xF9;", html, StringComparison.Ordinal);
+        Assert.Contains("<td>sì</td>", html, StringComparison.Ordinal);
+        Assert.DoesNotContain("&#xEC;", html, StringComparison.Ordinal);
     }
 }

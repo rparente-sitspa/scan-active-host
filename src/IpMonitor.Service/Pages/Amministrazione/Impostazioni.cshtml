@@ -6,6 +6,57 @@
 }
 <h1>Impostazioni</h1>
 
+<section>
+    <h2>Reti</h2>
+    <div class="azioni">
+        <a class="pulsante" href="/impostazioni/reti/nuova">Nuova rete</a>
+    </div>
+    @if (Model.Reti.Count == 0)
+    {
+        <p class="avviso">Nessuna rete configurata.</p>
+    }
+    else
+    {
+        <table>
+            <thead>
+                <tr>
+                    <th>Nome</th>
+                    <th>CIDR</th>
+                    <th>Descrizione</th>
+                    <th>Attiva</th>
+                    <th>Collegata al server</th>
+                    <th>Parametri propri</th>
+                    <th>Azioni</th>
+                </tr>
+            </thead>
+            <tbody>
+                @foreach (var rete in Model.Reti)
+                {
+                    <tr>
+                        <td><a href="/impostazioni/reti/@rete.Id">@rete.Nome</a></td>
+                        <td class="mono">@rete.Cidr</td>
+                        <td>@rete.Descrizione</td>
+                        <td>@(rete.Attiva ? "sì" : "no")</td>
+                        <td>@(rete.CollegataAlServer ? "sì" : "no")</td>
+                        <td>@rete.ParametriPropri</td>
+                        <td>
+                            <a href="/impostazioni/reti/@rete.Id">Modifica</a>
+                            <form method="post" asp-page-handler="attiva" class="in-linea">
+                                <input type="hidden" name="Id" value="@rete.Id" />
+                                <input type="hidden" name="Attiva" value="@(rete.Attiva ? "false" : "true")" />
+                                <button type="submit" class="secondario">@(rete.Attiva ? "Disattiva" : "Riattiva")</button>
+                            </form>
+                        </td>
+                    </tr>
+                }
+            </tbody>
+        </table>
+    }
+</section>
+
+<h2>Valori predefiniti</h2>
+<p class="tenue">Valgono per ogni rete che non ha un valore proprio.</p>
+
 @if (Model.Errori.Count > 0)
 {
     <p class="avviso errore" role="alert">Le impostazioni non sono state salvate: correggi i campi segnalati.</p>

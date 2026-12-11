@@ -30,6 +30,20 @@ public class IpDetailServiceTests
     }
 
     [Fact]
+    public async Task Il_dettaglio_usa_la_finestra_della_rete_dell_ip()
+    {
+        await using var s = await Scenario.CreateAsync();
+        var server = await s.ReteAsync("Server", "10.100.9.0/24", finestraGiorni: 7);
+        var id = await s.IpAsync(server, "10.100.9.1", 0, presenza: Scenario.Presenza(30));
+
+        var dettaglio = await DettaglioAsync(s, id);
+
+        Assert.NotNull(dettaglio);
+        Assert.Equal(7, dettaglio.WindowDays);
+        Assert.Equal((7, 7), (dettaglio.Riga.GiorniPresenza, dettaglio.Riga.GiorniScansionati));
+    }
+
+    [Fact]
     public async Task Un_ip_inesistente_non_ha_dettaglio()
     {
         await using var s = await Scenario.CreateAsync();

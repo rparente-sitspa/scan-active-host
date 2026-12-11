@@ -5,16 +5,6 @@ using Microsoft.EntityFrameworkCore;
 
 namespace IpMonitor.Core.Inventory;
 
-/// <summary>I conteggi per età di una rete (spec riepilogo-reti).</summary>
-public enum SummaryCount
-{
-    Totali,
-    Attivi7Giorni,
-    NonVistiDaOltre30,
-    NonVistiDaOltre90,
-    MaiVisti,
-}
-
 public sealed record NetworkSummary(
     int Id,
     string Nome,
@@ -22,14 +12,10 @@ public sealed record NetworkSummary(
     string? Descrizione,
     bool Attiva,
     bool CollegataAlServer,
-    NetworkUsage Uso,
-    IReadOnlyDictionary<SummaryCount, int> Conteggi)
-{
-    public int this[SummaryCount count] => Conteggi[count];
-}
+    NetworkUsage Uso);
 
 /// <param name="Inizio">Inizio dell'ultimo ciclo (UTC); null se non ce n'è mai stato uno.</param>
-/// <param name="Ferma">L'ultimo ciclo è iniziato più del doppio dell'intervallo fa.</param>
+/// <param name="Ferma">L'ultimo ciclo è iniziato più del doppio dell'intervallo più breve tra le reti attive fa.</param>
 public sealed record LastScan(DateTime? Inizio, ScanOutcome? Esito, bool Ferma)
 {
     public bool InCorso => Inizio is not null && Esito is null;
@@ -59,36 +45,14 @@ public sealed record LastScan(DateTime? Inizio, ScanOutcome? Esito, bool Ferma)
     }
 }
 
-public sealed record Summary(IReadOnlyList<NetworkSummary> Reti, LastScan UltimaScansione)
-{
-    public NetworkSummary? Rete(int id) => Reti.FirstOrDefault(r => r.Id == id);
-}
+public sealed record Summary(IReadOnlyList<NetworkSummary> Reti, LastScan UltimaScansione);
 
-/// <summary>
-/// Riepilogo per rete. Ogni conteggio è il numero di righe dell'elenco con il filtro di <see cref="FilterFor"/>,
-/// così il numero cliccato e le righe che si aprono coincidono per costruzione (design D2).
-/// </summary>
+/// <summary>Le reti con IP usati e liberi, e l'ultima scansione: i dati della home (spec home).</summary>
 public sealed class SummaryService(IpMonitorDbContext db, IpListService list, SettingsService settings, TimeProvider time)
 {
-    public static IReadOnlyList<SummaryCount> Counts { get; } = Enum.GetValues<SummaryCount>();
-
-    public static IpListFilter FilterFor(int networkId, SummaryCount count)
-    {
-        var rete = new IpListFilter { Reti = [networkId] };
-        return count switch
-        {
-            SummaryCount.Totali => rete,
-            SummaryCount.Attivi7Giorni => rete with { Visto = SeenFilter.Entro, Giorni = 7 },
-            SummaryCount.NonVistiDaOltre30 => rete with { Visto = SeenFilter.Oltre, Giorni = 30 },
-            SummaryCount.NonVistiDaOltre90 => rete with { Visto = SeenFilter.Oltre, Giorni = 90 },
-            SummaryCount.MaiVisti => rete with { Visto = SeenFilter.Mai },
-            _ => throw new ArgumentOutOfRangeException(nameof(count), count, null),
-        };
-    }
-
     public async Task<Summary> LoadAsync(CancellationToken cancellationToken = default)
     {
-        var (rows, _) = await list.LoadAllAsync(cancellationToken).ConfigureAwait(false);
+        var rows = await list.LoadAllAsync(cancellationToken).ConfigureAwait(false);
 
         var networks = await db.Networks.AsNoTracking()
             .OrderBy(n => n.Nome)
@@ -103,8 +67,7 @@ public sealed class SummaryService(IpMonitorDbContext db, IpListService list, Se
                 n.Descrizione,
                 n.Attiva,
                 n.CollegataAlServer,
-                NetworkUsage.Compute(n.Id, n.Cidr, rows),
-                Counts.ToDictionary(c => c, c => IpListService.Apply(rows, FilterFor(n.Id, c)).Count)))
+                NetworkUsage.Compute(n.Id, n.Cidr, rows)))
             .ToList();
 
         return new Summary(reti, await LoadLastScanAsync(cancellationToken).ConfigureAwait(false));
@@ -122,7 +85,7 @@ public sealed class SummaryService(IpMonitorDbContext db, IpListService list, Se
             return new LastScan(null, null, Ferma: false);
         }
 
-        var interval = TimeSpan.FromMinutes((await settings.LoadAsync(cancellationToken).ConfigureAwait(false)).IntervalMinutes);
+        var interval = await settings.ShortestActiveIntervalAsync(cancellationToken).ConfigureAwait(false);
         var ferma = time.GetUtcNow().UtcDateTime - last.Inizio > 2 * interval;
         return new LastScan(last.Inizio, last.Esito, ferma);
     }

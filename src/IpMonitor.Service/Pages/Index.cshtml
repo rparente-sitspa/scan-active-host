@@ -13,7 +13,7 @@
         Nessuna rete configurata.
         @if (User.IsInRole(Roles.Amministratore))
         {
-            <a href="/reti/nuova">Nuova rete</a>
+            <a href="/impostazioni/reti/nuova">Nuova rete</a>
         }
     </p>
 }
@@ -30,7 +30,7 @@ else
     <div class="riquadri">
         @foreach (var rete in Model.Riquadri)
         {
-            <a class="riquadro-rete" href="/reti/@rete.Id">
+            <a class="riquadro-rete" href="/ip?@(new IpListFilter { Reti = [rete.Id] }.ToQuery())">
                 <h2>@rete.Nome</h2>
                 <p class="mono">
                     @rete.Cidr

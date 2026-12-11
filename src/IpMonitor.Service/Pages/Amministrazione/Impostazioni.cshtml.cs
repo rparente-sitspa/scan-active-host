@@ -1,15 +1,24 @@
 using System.Globalization;
+using IpMonitor.Core.Data;
+using IpMonitor.Core.Networking;
 using IpMonitor.Core.Settings;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Mvc.RazorPages;
+using Microsoft.EntityFrameworkCore;
 
 namespace IpMonitor.Service.Pages.Amministrazione;
 
 /// <summary>Un campo numerico del modulo: nome nel modulo, chiave dell'impostazione ed etichetta.</summary>
 public sealed record SettingField(string Nome, string Chiave, string Etichetta, SettingRange Intervallo);
 
-/// <summary>Impostazioni di scansione (spec amministrazione). Solo amministratori: vedi la cartella.</summary>
-public sealed class ImpostazioniModel(SettingsService settings) : PageModel
+/// <summary>Una riga della tabella delle reti: i dati della rete e i suoi parametri propri, in parole.</summary>
+public sealed record NetworkRow(int Id, string Nome, string Cidr, string? Descrizione, bool Attiva, bool CollegataAlServer, string ParametriPropri);
+
+/// <summary>
+/// Impostazioni: valori predefiniti della scansione e reti con i loro parametri (spec amministrazione).
+/// Solo amministratori: vedi la cartella.
+/// </summary>
+public sealed class ImpostazioniModel(SettingsService settings, NetworkService networks, IpMonitorDbContext db) : PageModel
 {
     public const string DnsField = nameof(ScanSettings.DnsServer);
 
@@ -29,8 +38,39 @@ public sealed class ImpostazioniModel(SettingsService settings) : PageModel
     /// <summary>Errori accanto ai campi, per nome del campo.</summary>
     public Dictionary<string, string> Errori { get; } = [];
 
+    /// <summary>Tutte le reti, anche disattivate, in ordine di nome.</summary>
+    public IReadOnlyList<NetworkRow> Reti { get; private set; } = [];
+
+    /// <summary>I parametri propri di una rete in parole, per esempio "intervallo 15 minuti, tentativi 4"; "predefiniti" se non ne ha.</summary>
+    public static string DescribeParameters(NetworkParameters parameters)
+    {
+        ArgumentNullException.ThrowIfNull(parameters);
+        var parts = new List<string>();
+        void Add(int? value, string format)
+        {
+            if (value is { } v)
+            {
+                parts.Add(string.Format(CultureInfo.InvariantCulture, format, v));
+            }
+        }
+
+        Add(parameters.IntervalMinutes, "intervallo {0} minuti");
+        Add(parameters.Parallelism, "ping contemporanei {0}");
+        Add(parameters.TimeoutMs, "timeout {0} ms");
+        Add(parameters.Attempts, "tentativi {0}");
+        if (parameters.DnsServer is { } dns)
+        {
+            parts.Add($"server DNS {dns}");
+        }
+
+        Add(parameters.RetentionDays, "conservazione {0} giorni");
+        Add(parameters.MetricsWindowDays, "finestra {0} giorni");
+        return parts.Count == 0 ? "predefiniti" : string.Join(", ", parts);
+    }
+
     public async Task OnGetAsync(CancellationToken cancellationToken)
     {
+        await LoadNetworksAsync(cancellationToken);
         var current = await settings.LoadAsync(cancellationToken);
         Valori[nameof(ScanSettings.IntervalMinutes)] = Text(current.IntervalMinutes);
         Valori[nameof(ScanSettings.Parallelism)] = Text(current.Parallelism);
@@ -79,12 +119,38 @@ public sealed class ImpostazioniModel(SettingsService settings) : PageModel
         // Anche un solo errore e non si salva niente (spec amministrazione, errori nelle impostazioni).
         if (Errori.Count > 0)
         {
+            await LoadNetworksAsync(cancellationToken);
             return Page();
         }
 
         await settings.SaveAsync(nuove, cancellationToken);
         TempData["Messaggio"] = "Impostazioni salvate. Valgono dal prossimo ciclo di scansione.";
         return RedirectToPage();
+    }
+
+    /// <summary>Disattiva o riattiva una rete dalla sua riga.</summary>
+    public async Task<IActionResult> OnPostAttivaAsync(int id, bool attiva, CancellationToken cancellationToken)
+    {
+        try
+        {
+            await networks.SetActiveAsync(id, attiva, cancellationToken);
+        }
+        catch (KeyNotFoundException)
+        {
+            return NotFound();
+        }
+
+        var nome = await db.Networks.Where(n => n.Id == id).Select(n => n.Nome).SingleAsync(cancellationToken);
+        TempData["Messaggio"] = attiva
+            ? $"Rete {nome} riattivata: sarà scansionata entro un minuto."
+            : $"Rete {nome} disattivata: non viene più scansionata, ma i suoi IP restano nell'elenco.";
+        return RedirectToPage();
+    }
+
+    private async Task LoadNetworksAsync(CancellationToken cancellationToken)
+    {
+        var all = await db.Networks.AsNoTracking().OrderBy(n => n.Nome).ToListAsync(cancellationToken);
+        Reti = all.ConvertAll(n => new NetworkRow(n.Id, n.Nome, n.Cidr, n.Descrizione, n.Attiva, n.CollegataAlServer, DescribeParameters(NetworkParameters.Of(n))));
     }
 
     private static SettingField Campo(string nome, string chiave, string etichetta) =>

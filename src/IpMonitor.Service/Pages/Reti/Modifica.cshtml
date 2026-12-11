@@ -1,8 +1,0 @@
-@page "/reti/{id:int}/modifica"
-@model IpMonitor.Service.Pages.Reti.ModificaModel
-@{
-    ViewData["Title"] = "Modifica rete";
-}
-<p><a href="@Model.Annulla">← @Model.NomeAttuale</a></p>
-<h1>Modifica rete</h1>
-<partial name="_ModuloRete" model="Model" />

@@ -24,7 +24,7 @@ public class SchemaTests
     }
 
     [Theory]
-    [InlineData("networks", new[] { "id", "nome", "cidr", "descrizione", "attiva", "collegata_al_server", "creata_il" })]
+    [InlineData("networks", new[] { "id", "nome", "cidr", "descrizione", "attiva", "collegata_al_server", "creata_il", "intervallo_minuti", "parallelismo", "timeout_ms", "tentativi", "server_dns", "conservazione_giorni", "finestra_metriche_giorni" })]
     [InlineData("ip_addresses", new[] { "id", "network_id", "indirizzo", "indirizzo_num", "primo_visto", "ultimo_visto", "ultimo_rtt_ms", "hostname_corrente", "mac", "mac_visto_il" })]
     [InlineData("scan_runs", new[] { "id", "inizio", "fine", "esito", "ip_controllati", "ip_attivi" })]
     [InlineData("ping_samples", new[] { "scan_run_id", "ip_id", "riuscito", "rtt_ms" })]

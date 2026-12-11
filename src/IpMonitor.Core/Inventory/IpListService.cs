@@ -38,12 +38,17 @@ public sealed record IpRow
     public double? Tasso { get; init; }
 
     public IpState? Stato { get; init; }
+
+    /// <summary>Giorni della finestra delle metriche della rete dell'IP.</summary>
+    public int WindowDays { get; init; }
 }
 
 /// <param name="Rows">Le righe che soddisfano il filtro, nell'ordine richiesto.</param>
 /// <param name="Total">Tutti gli IP raccolti, prima dei filtri.</param>
-/// <param name="WindowDays">Giorni della finestra delle metriche.</param>
-public sealed record IpListResult(IReadOnlyList<IpRow> Rows, int Total, int WindowDays);
+/// <param name="WindowDays">
+/// Giorni della finestra delle metriche delle reti filtrate (tutte, senza filtro di rete); null se le reti hanno finestre diverse.
+/// </param>
+public sealed record IpListResult(IReadOnlyList<IpRow> Rows, int Total, int? WindowDays);
 
 /// <summary>Elenco degli IP: carica tutte le righe, poi filtra e ordina in memoria (design D2).</summary>
 public sealed class IpListService(IpMonitorDbContext db, MetricsService metrics, SettingsService settings)
@@ -51,15 +56,30 @@ public sealed class IpListService(IpMonitorDbContext db, MetricsService metrics,
     public async Task<IpListResult> LoadAsync(IpListFilter filter, CancellationToken cancellationToken = default)
     {
         ArgumentNullException.ThrowIfNull(filter);
-        var (rows, windowDays) = await LoadAllAsync(cancellationToken).ConfigureAwait(false);
+        var (rows, windows, defaultWindow) = await LoadCoreAsync(cancellationToken).ConfigureAwait(false);
+
+        var filtered = filter.Reti.Count > 0 ? filter.Reti.Where(windows.ContainsKey).Select(id => windows[id]) : windows.Values;
+        var distinct = filtered.Distinct().ToList();
+        int? windowDays = distinct.Count switch
+        {
+            0 => defaultWindow,
+            1 => distinct[0],
+            _ => null,
+        };
+
         return new IpListResult(Apply(rows, filter), rows.Count, windowDays);
     }
 
-    /// <summary>Tutte le righe, senza filtri, e la finestra delle metriche.</summary>
-    public async Task<(IReadOnlyList<IpRow> Rows, int WindowDays)> LoadAllAsync(CancellationToken cancellationToken = default)
+    /// <summary>Tutte le righe, senza filtri.</summary>
+    public async Task<IReadOnlyList<IpRow>> LoadAllAsync(CancellationToken cancellationToken = default) =>
+        (await LoadCoreAsync(cancellationToken).ConfigureAwait(false)).Rows;
+
+    private async Task<(IReadOnlyList<IpRow> Rows, Dictionary<int, int> Windows, int DefaultWindow)> LoadCoreAsync(CancellationToken cancellationToken)
     {
-        var windowDays = (await settings.LoadAsync(cancellationToken).ConfigureAwait(false)).MetricsWindowDays;
-        var byIp = await metrics.LoadAllAsync(windowDays, cancellationToken).ConfigureAwait(false);
+        var defaultWindow = (await settings.LoadAsync(cancellationToken).ConfigureAwait(false)).MetricsWindowDays;
+        var windows = (await settings.LoadForNetworksAsync(cancellationToken).ConfigureAwait(false))
+            .ToDictionary(kv => kv.Key, kv => kv.Value.MetricsWindowDays);
+        var byIp = await metrics.LoadAllAsync(windows, cancellationToken).ConfigureAwait(false);
 
         var states = await db.IpStatuses.AsNoTracking()
             .Where(s => s.Stato != null)
@@ -99,10 +119,11 @@ public sealed class IpListService(IpMonitorDbContext db, MetricsService metrics,
                 GiorniScansionati = m.ScannedDays,
                 Tasso = m.ResponseRatePercent,
                 Stato = states.GetValueOrDefault(i.Id),
+                WindowDays = windows[i.NetworkId],
             };
         }).ToList();
 
-        return (rows, windowDays);
+        return (rows, windows, defaultWindow);
     }
 
     /// <summary>Le righe che soddisfano tutti i filtri attivi, ordinate come chiede il filtro.</summary>

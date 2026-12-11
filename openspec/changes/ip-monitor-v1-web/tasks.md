@@ -305,8 +305,8 @@
 
 ## 10. Reti nelle Impostazioni e parametri per rete (spec `amministrazione`, `home`, `scansione`, `storico-ip`, `metriche-ip`)
 
-- [ ] 10.1 Aggiungere a `Network` le sette colonne facoltative dei parametri, con i test di schema. Creare la migrazione `ParametriPerRete` con il comando di `CLAUDE.md` e verificare che i test di schema passino
-- [ ] 10.2 Scrivere i test dei parametri effettivi (`SettingsService.LoadForNetworksAsync`) e della validazione in `NetworkService`:
+- [x] 10.1 Aggiungere a `Network` le sette colonne facoltative dei parametri, con i test di schema. Creare la migrazione `ParametriPerRete` con il comando di `CLAUDE.md` e verificare che i test di schema passino
+- [x] 10.2 Scrivere i test dei parametri effettivi (`SettingsService.LoadForNetworksAsync`) e della validazione in `NetworkService`:
   - rete senza valori propri: tutti i predefiniti;
   - valore proprio che prende il posto del predefinito;
   - predefinito modificato che arriva alle reti senza valore proprio;
@@ -314,7 +314,7 @@
 
   Poi implementarli come in design D19 e verificare che i test passino.
 
-- [ ] 10.3 Scrivere i test dello scheduler con gli scenari della spec `scansione` (Scansione pianificata):
+- [x] 10.3 Scrivere i test dello scheduler con gli scenari della spec `scansione` (Scansione pianificata):
   - primo ciclo su tutte le reti attive;
   - reti con intervalli di 15 e 60 minuti: cicli alle :15, :30, :45 con una rete e all'ora con entrambe;
   - rete nuova scansionata entro un minuto;
@@ -324,16 +324,16 @@
 
   Poi implementarlo come in design D20 e verificare che i test passino.
 
-- [ ] 10.4 Scrivere i test del ciclo con parametri per rete:
+- [x] 10.4 Scrivere i test del ciclo con parametri per rete:
   - ping contemporanei, timeout, tentativi e server DNS di ogni rete;
   - reti scansionate una alla volta;
   - conservazione propria di una rete nella pulizia dei campioni.
 
   Poi implementarlo come in design D21 e verificare che i test passino.
 
-- [ ] 10.5 Scrivere i test delle metriche con la finestra della rete (spec `metriche-ip`) in `MetricsService`, `IpListService` e `IpDetailService`, e del filtro per giorni di presenza. Poi implementarle come in design D21 e verificare che i test passino
-- [ ] 10.6 Scrivere i test di storico e home con l'intervallo più breve tra le reti attive (buco nello storico, scansioni ferme) e dell'eliminazione con la conservazione più breve tra le reti del ciclo. Poi implementarli e verificare che i test passino
-- [ ] 10.7 Scrivere i test di integrazione delle pagine:
+- [x] 10.5 Scrivere i test delle metriche con la finestra della rete (spec `metriche-ip`) in `MetricsService`, `IpListService` e `IpDetailService`, e del filtro per giorni di presenza. Poi implementarle come in design D21 e verificare che i test passino
+- [x] 10.6 Scrivere i test di storico e home con l'intervallo più breve tra le reti attive (buco nello storico, scansioni ferme) e dell'eliminazione con la conservazione più breve tra le reti del ciclo. Poi implementarli e verificare che i test passino
+- [x] 10.7 Scrivere i test di integrazione delle pagine:
   - Impostazioni con la tabella delle reti, i parametri propri e "Nuova rete";
   - `/impostazioni/reti/nuova` e `/impostazioni/reti/{id}`: salvataggio con e senza parametri, ritorno al predefinito, errori accanto ai campi, attivazione e disattivazione, 404;
   - 403 per il lettore;
@@ -345,7 +345,7 @@
 
 ## 11. Documentazione e verifica d'insieme
 
-- [ ] 11.1 Aggiornare il `README.md`:
+- [x] 11.1 Aggiornare il `README.md`:
   - primo accesso con la password di "admin" (log e file);
   - ruoli;
   - pagine e indirizzi, compresi home, reti e parametri nelle Impostazioni, dettaglio delle scansioni;

@@ -26,8 +26,9 @@ public interface IScanControl
 }
 
 /// <summary>
-/// Esegue i cicli uno alla volta (spec scansione): il primo poco dopo l'avvio, poi uno ogni intervallo
-/// dall'inizio del precedente. Accetta richieste di scansione immediata senza spostare la pianificazione.
+/// Esegue i cicli uno alla volta (spec scansione): il primo poco dopo l'avvio su tutte le reti attive, poi ogni rete
+/// a un suo intervallo dall'inizio della sua ultima scansione pianificata; un ciclo prende tutte le reti in scadenza.
+/// Accetta richieste di scansione immediata senza spostare le scadenze.
 /// </summary>
 public sealed partial class ScanScheduler(IScanRunner runner, TimeProvider time, ILogger<ScanScheduler> logger) : BackgroundService, IScanControl
 {
@@ -91,40 +92,46 @@ public sealed partial class ScanScheduler(IScanRunner runner, TimeProvider time,
         try
         {
             await runner.MarkInterruptedAsync(stoppingToken).ConfigureAwait(false);
-            DateTime? lastPlannedStart = null;
+
+            // Inizio dell'ultima scansione pianificata di ogni rete (design D20). Una rete che non c'è è in scadenza subito.
+            var lastPlanned = new Dictionary<int, DateTime>();
             var lastCycleEnd = DateTime.MinValue;
-            var nextStart = Now + StartupDelay;
+            var firstStart = Now + StartupDelay;
 
             while (!stoppingToken.IsCancellationRequested)
             {
-                if (Now < nextStart)
+                // Riletti a ogni giro: una modifica degli intervalli o una rete nuova valgono senza riavvio.
+                var intervals = await runner.GetIntervalsAsync(stoppingToken).ConfigureAwait(false);
+                DateTime NextStart(int network) =>
+                    lastPlanned.TryGetValue(network, out var last)
+                        ? ScanPlanner.AfterCycle(last, intervals[network], lastCycleEnd)
+                        : firstStart;
+
+                var now = Now;
+                var due = intervals.Keys.Where(n => NextStart(n) <= now).Order().ToList();
+                if (due.Count > 0)
                 {
-                    var wait = nextStart - Now < SettingsRefresh ? nextStart - Now : SettingsRefresh;
-                    if (await WaitAsync(wait, stoppingToken).ConfigureAwait(false) is { } request)
+                    await RunCycleAsync(due, stoppingToken).ConfigureAwait(false);
+                    foreach (var network in due)
                     {
-                        LogManualCycle();
-                        await RunCycleAsync(request.NetworkIds, stoppingToken).ConfigureAwait(false);
-                        lastCycleEnd = Now;
+                        lastPlanned[network] = now;
                     }
 
-                    // Rilegge l'intervallo: una modifica vale dal ciclo successivo, senza riavvio.
-                    // Le scadenze cadute mentre un ciclo era in corso restano saltate.
-                    if (lastPlannedStart is { } last)
-                    {
-                        var interval = await runner.GetIntervalAsync(stoppingToken).ConfigureAwait(false);
-                        nextStart = ScanPlanner.AfterCycle(last, interval, lastCycleEnd);
-                    }
+                    lastCycleEnd = Now;
+                    var nextPlanned = intervals.Keys.Select(NextStart).Min();
+                    LogNextCycle(nextPlanned);
 
                     continue;
                 }
 
-                var start = Now;
-                _requests.Reader.TryRead(out _); // una richiesta arrivata adesso è soddisfatta da questo ciclo, che scansiona tutto
-                await RunCycleAsync(null, stoppingToken).ConfigureAwait(false);
-                lastPlannedStart = start;
-                lastCycleEnd = Now;
-                nextStart = ScanPlanner.AfterCycle(start, await runner.GetIntervalAsync(stoppingToken).ConfigureAwait(false), lastCycleEnd);
-                LogNextCycle(nextStart);
+                var next = intervals.Count == 0 ? now + SettingsRefresh : intervals.Keys.Select(NextStart).Min();
+                var wait = next - now < SettingsRefresh ? next - now : SettingsRefresh;
+                if (await WaitAsync(wait, stoppingToken).ConfigureAwait(false) is { } request)
+                {
+                    LogManualCycle();
+                    await RunCycleAsync(request.NetworkIds, stoppingToken).ConfigureAwait(false);
+                    lastCycleEnd = Now; // le scadenze cadute durante il ciclo restano saltate
+                }
             }
         }
         catch (OperationCanceledException) when (stoppingToken.IsCancellationRequested)
@@ -174,7 +181,7 @@ public sealed partial class ScanScheduler(IScanRunner runner, TimeProvider time,
     [LoggerMessage(Level = LogLevel.Information, Message = "Scansione immediata richiesta")]
     private partial void LogManualCycle();
 
-    [LoggerMessage(Level = LogLevel.Information, Message = "Prossimo ciclo pianificato alle {NextStart:u}")]
+    [LoggerMessage(Level = LogLevel.Information, Message = "Prossima scansione pianificata alle {NextStart:u}")]
     private partial void LogNextCycle(DateTime nextStart);
 
     [LoggerMessage(Level = LogLevel.Error, Message = "Il ciclo di scansione non è potuto partire")]

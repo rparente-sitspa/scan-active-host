@@ -25,38 +25,7 @@ public partial class ElencoIpTests
         [.. LinkIp().Matches(html).Select(m => m.Groups[1].Value)];
 
     [Fact]
-    public async Task Il_dettaglio_della_rete_mostra_i_conteggi_con_i_link_all_elenco_filtrato()
-    {
-        await using var app = await IpMonitorFactory.CreateAsync();
-        var (uffici, _) = await ReteDiProvaAsync(app);
-        using var browser = await Utenti.BrowserConAsync(app, Roles.Lettore);
-
-        var pagina = await browser.GetAsync($"/reti/{uffici}");
-
-        Assert.Equal(HttpStatusCode.OK, pagina.Stato);
-        Assert.Contains("Uffici", pagina.Html, StringComparison.Ordinal);
-        Assert.Contains("10.100.2.0/24", pagina.Html, StringComparison.Ordinal);
-        Assert.Contains($"<a href=\"/ip?rete={uffici}\">4</a>", pagina.Html, StringComparison.Ordinal);
-        Assert.Contains($"<a href=\"/ip?rete={uffici}&amp;visto=entro&amp;giorni=7\">1</a>", pagina.Html, StringComparison.Ordinal);
-        Assert.Contains($"<a href=\"/ip?rete={uffici}&amp;visto=oltre&amp;giorni=90\">1</a>", pagina.Html, StringComparison.Ordinal);
-        Assert.Contains($"<a href=\"/ip?rete={uffici}&amp;visto=mai\">1</a>", pagina.Html, StringComparison.Ordinal);
-    }
-
-    [Fact]
-    public async Task Il_link_del_dettaglio_della_rete_apre_tante_righe_quante_ne_conta()
-    {
-        await using var app = await IpMonitorFactory.CreateAsync();
-        var (uffici, _) = await ReteDiProvaAsync(app);
-        using var browser = await Utenti.BrowserConAsync(app, Roles.Lettore);
-
-        var pagina = await browser.GetAsync($"/ip?rete={uffici}&visto=oltre&giorni=30");
-
-        Assert.Equal(["10.100.2.9", "10.100.2.20"], Indirizzi(pagina.Html));
-        Assert.Contains("2 IP su 5", pagina.Html, StringComparison.Ordinal);
-    }
-
-    [Fact]
-    public async Task Il_tab_reti_e_la_home_segnalano_le_scansioni_ferme()
+    public async Task La_home_segnala_le_scansioni_ferme()
     {
         await using var app = await IpMonitorFactory.CreateAsync();
         await using (var db = app.CreateContext())
@@ -68,14 +37,11 @@ public partial class ElencoIpTests
 
         using var browser = await Utenti.BrowserConAsync(app, Roles.Lettore);
 
-        foreach (var indirizzo in new[] { "/reti", "/" })
-        {
-            var pagina = await browser.GetAsync(indirizzo);
+        var pagina = await browser.GetAsync("/");
 
-            // 06:00 UTC sono le 07:00 a Roma.
-            Assert.Contains("oggi 07:00, ok", pagina.Html, StringComparison.Ordinal);
-            Assert.Contains("sembrano ferme", pagina.Html, StringComparison.Ordinal);
-        }
+        // 06:00 UTC sono le 07:00 a Roma.
+        Assert.Contains("oggi 07:00, ok", pagina.Html, StringComparison.Ordinal);
+        Assert.Contains("sembrano ferme", pagina.Html, StringComparison.Ordinal);
     }
 
     [Fact]

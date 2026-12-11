@@ -250,6 +250,20 @@ public sealed class ScanRunDeletionTests : IAsyncLifetime
     }
 
     [Fact]
+    public async Task Rifiuta_un_ciclo_oltre_la_conservazione_della_sua_rete()
+    {
+        await using (var db = _s.Database.CreateContext())
+        {
+            (await db.Networks.SingleAsync(n => n.Id == _rete, Ct)).ConservazioneGiorni = 30;
+            await db.SaveChangesAsync(Ct);
+        }
+
+        var ciclo = await CicloAsync(s_ore10.AddDays(-40));
+
+        Assert.Equal(ScanDeleteResult.Expired, await EliminaAsync(ciclo));
+    }
+
+    [Fact]
     public async Task Un_ciclo_inesistente_non_viene_trovato()
     {
         Assert.Equal(ScanDeleteResult.NotFound, await EliminaAsync(42));

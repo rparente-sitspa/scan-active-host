@@ -33,8 +33,18 @@ public sealed class NetworkValidationException : Exception
         Field = field;
     }
 
+    /// <summary>Errori nei parametri propri della rete, per chiave dell'impostazione.</summary>
+    public NetworkValidationException(IReadOnlyDictionary<string, string> parameterErrors)
+        : base(parameterErrors?.Values.FirstOrDefault() ?? "Parametri della rete non validi.")
+    {
+        ParameterErrors = parameterErrors ?? new Dictionary<string, string>();
+    }
+
     /// <summary>Il campo sbagliato; null se l'errore non riguarda un campo preciso.</summary>
     public NetworkField? Field { get; }
+
+    /// <summary>Errori nei parametri propri, per chiave dell'impostazione (<see cref="Settings.SettingKeys"/>).</summary>
+    public IReadOnlyDictionary<string, string> ParameterErrors { get; } = new Dictionary<string, string>();
 }
 
 /// <summary>Regole delle reti (spec gestione-reti).</summary>

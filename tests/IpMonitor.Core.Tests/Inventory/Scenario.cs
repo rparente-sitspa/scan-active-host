@@ -28,10 +28,12 @@ internal sealed class Scenario : IAsyncDisposable
 
     public static async Task<Scenario> CreateAsync() => new(await TestDatabase.CreateAsync());
 
-    public async Task<int> ReteAsync(string nome, string cidr, bool attiva = true)
+    public async Task<int> ReteAsync(string nome, string cidr, bool attiva = true, int? finestraGiorni = null, NetworkParameters? parametri = null)
     {
         await using var db = Database.CreateContext();
         var rete = new Network { Nome = nome, Cidr = cidr, Attiva = attiva, CreataIl = Adesso.UtcDateTime.AddDays(-200) };
+        (parametri ?? NetworkParameters.None).WriteTo(rete);
+        rete.FinestraMetricheGiorni ??= finestraGiorni;
         db.Networks.Add(rete);
         await db.SaveChangesAsync(TestContext.Current.CancellationToken);
         return rete.Id;

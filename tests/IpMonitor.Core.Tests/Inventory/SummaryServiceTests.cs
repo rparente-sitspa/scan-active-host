@@ -21,73 +21,21 @@ public class SummaryServiceTests
     }
 
     [Fact]
-    public async Task Conta_gli_ip_di_ogni_rete_per_eta()
+    public async Task Elenca_tutte_le_reti_in_ordine_di_nome_con_usati_e_liberi()
     {
         await using var s = await Scenario.CreateAsync();
         var uffici = await s.ReteAsync("Uffici", "10.100.2.0/24");
-        await s.ReteAsync("Vuota", "10.100.8.0/24");
+        await s.ReteAsync("Vecchia", "10.100.9.0/24", attiva: false);
         await s.IpAsync(uffici, "10.100.2.1", 2);
-        await s.IpAsync(uffici, "10.100.2.2", 10);
-        await s.IpAsync(uffici, "10.100.2.3", 40);
-        await s.IpAsync(uffici, "10.100.2.4", 100);
-        await s.IpAsync(uffici, "10.100.2.5", null);
+        await s.IpAsync(uffici, "10.100.2.2", null);
 
         var riepilogo = await RiepilogoAsync(s);
 
-        Assert.Equal(["Uffici", "Vuota"], riepilogo.Reti.Select(r => r.Nome));
+        Assert.Equal(["Uffici", "Vecchia"], riepilogo.Reti.Select(r => r.Nome));
         var riga = riepilogo.Reti[0];
         Assert.Equal(("10.100.2.0/24", true), (riga.Cidr, riga.Attiva));
-        Assert.Equal(5, riga[SummaryCount.Totali]);
-        Assert.Equal(1, riga[SummaryCount.Attivi7Giorni]);
-        Assert.Equal(2, riga[SummaryCount.NonVistiDaOltre30]);
-        Assert.Equal(1, riga[SummaryCount.NonVistiDaOltre90]);
-        Assert.Equal(1, riga[SummaryCount.MaiVisti]);
-        Assert.All(SummaryService.Counts, c => Assert.Equal(0, riepilogo.Reti[1][c]));
-    }
-
-    [Fact]
-    public async Task Un_ip_visto_esattamente_7_giorni_fa_e_attivo()
-    {
-        await using var s = await Scenario.CreateAsync();
-        var uffici = await s.ReteAsync("Uffici", "10.100.2.0/24");
-        await s.IpAsync(uffici, "10.100.2.1", 7);
-
-        Assert.Equal(1, (await RiepilogoAsync(s)).Reti[0][SummaryCount.Attivi7Giorni]);
-    }
-
-    [Fact]
-    public async Task Una_rete_disattivata_compare_con_i_suoi_conteggi()
-    {
-        await using var s = await Scenario.CreateAsync();
-        var vecchia = await s.ReteAsync("Vecchia", "10.100.9.0/24", attiva: false);
-        await s.IpAsync(vecchia, "10.100.9.1", 200);
-
-        var riga = Assert.Single((await RiepilogoAsync(s)).Reti);
-
-        Assert.False(riga.Attiva);
-        Assert.Equal(1, riga[SummaryCount.NonVistiDaOltre90]);
-    }
-
-    [Fact]
-    public async Task Ogni_conteggio_coincide_con_le_righe_dell_elenco_filtrato()
-    {
-        await using var s = await Scenario.CreateAsync();
-        var uffici = await s.ReteAsync("Uffici", "10.100.2.0/24");
-        var produzione = await s.ReteAsync("Produzione", "10.100.5.0/24");
-        foreach (var (giorni, n) in new int?[] { 0, 7, 8, 30, 31, 90, 91, null }.Select((g, n) => (g, n)))
-        {
-            await s.IpAsync(uffici, $"10.100.2.{n + 1}", giorni);
-            await s.IpAsync(produzione, $"10.100.5.{n + 1}", giorni);
-        }
-
-        foreach (var rete in (await RiepilogoAsync(s)).Reti)
-        {
-            foreach (var conteggio in SummaryService.Counts)
-            {
-                var filtro = SummaryService.FilterFor(rete.Id, conteggio);
-                Assert.Equal(rete[conteggio], (await s.CaricaAsync(filtro.ToQuery())).Rows.Count);
-            }
-        }
+        Assert.Equal((1, 253), (riga.Uso.Usati, riga.Uso.Liberi));
+        Assert.False(riepilogo.Reti[1].Attiva);
     }
 
     [Fact]
@@ -144,6 +92,20 @@ public class SummaryServiceTests
     public async Task Le_scansioni_sembrano_ferme_oltre_il_doppio_dell_intervallo(int minutiFa, bool ferma)
     {
         await using var s = await Scenario.CreateAsync();
+        await ScansioneAsync(s, TimeSpan.FromMinutes(minutiFa), ScanOutcome.Ok);
+
+        Assert.Equal(ferma, (await RiepilogoAsync(s)).UltimaScansione.Ferma);
+    }
+
+    [Theory]
+    [InlineData(30, false)]
+    [InlineData(31, true)]
+    public async Task La_soglia_usa_l_intervallo_piu_breve_tra_le_reti_attive(int minutiFa, bool ferma)
+    {
+        await using var s = await Scenario.CreateAsync();
+        await s.ReteAsync("Uffici", "10.100.2.0/24");
+        await s.ReteAsync("Server", "10.100.9.0/24", parametri: new NetworkParameters { IntervalMinutes = 15 });
+        await s.ReteAsync("Spenta", "10.100.7.0/24", attiva: false, parametri: new NetworkParameters { IntervalMinutes = 5 });
         await ScansioneAsync(s, TimeSpan.FromMinutes(minutiFa), ScanOutcome.Ok);
 
         Assert.Equal(ferma, (await RiepilogoAsync(s)).UltimaScansione.Ferma);
