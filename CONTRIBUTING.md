@@ -9,8 +9,23 @@
 
 1. Ogni modifica parte da una issue.
 2. Crea un branch breve da `main`: `feat/descrizione` o `fix/descrizione`.
-3. Apri una pull request verso `main` e chiedi una review.
-4. Il merge avviene solo con CI verde e almeno un'approvazione (squash merge).
+3. Per funzionalità e modifiche non banali, descrivi prima il cambiamento con OpenSpec (vedi sotto).
+4. Apri una pull request verso `main` e chiedi una review.
+5. Il merge avviene solo con CI verde e almeno un'approvazione (squash merge).
+
+## Specifiche con OpenSpec
+
+Il comportamento atteso del progetto è descritto in `openspec/specs/`. Ogni modifica non banale
+passa da un change in `openspec/changes/<nome>/` (proposta, design, specifiche, task), che viene
+rivisto nella stessa PR del codice.
+
+    /opsx:propose "<idea>"   # crea il change (in Claude Code)
+    /opsx:apply              # implementa i task
+    /opsx:archive            # aggiorna openspec/specs/ e archivia il change
+
+La CLI è una dipendenza di sviluppo: `npx openspec list` mostra i change aperti e
+`npm run spec` valida change e specifiche in modalità strict, come fa la CI.
+Le regole per gli artefatti sono in `openspec/config.yaml`.
 
 ## Messaggi di commit e titoli delle PR
 
@@ -28,3 +43,4 @@ Con lo squash merge, il titolo della PR diventa il commit su `main` e decide la 
 
     npm run lint
     npm test
+    npm run spec

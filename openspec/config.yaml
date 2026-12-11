@@ -1,0 +1,32 @@
+schema: spec-driven
+
+context: |
+  Lingua: italiano. Tutti gli artefatti vanno scritti in italiano.
+  Mantieni in inglese le intestazioni strutturali di OpenSpec e le parole chiave SHALL/MUST.
+
+  Progetto: ScanActiveHost, strumento da riga di comando che individua gli host attivi
+  in una sottorete IPv4 tentando una connessione TCP su una porta.
+  Stack: Node (versione in .nvmrc), ES module, npm, nessuna dipendenza di produzione.
+  Struttura: logica pura in src/cidr.js, I/O di rete in src/scan.js, CLI in src/cli.js.
+  Test: runner integrato (node --test) in test/*.test.js.
+  Regole del repo: vedi CONTRIBUTING.md e CLAUDE.md (Conventional Commits, PR con
+  squash merge su main, lint e test verdi, nessun push diretto su main).
+
+rules:
+  proposal:
+    - Indica sempre cosa è fuori ambito
+    - Indica il tipo Conventional Commits previsto (feat, fix, feat!) e quindi l'effetto sulla versione
+    - Se cambia il formato dell'output o le opzioni della CLI, segnalalo come breaking change
+  tasks:
+    - Ogni task di codice ha un task di test corrispondente
+    - L'ultimo task è sempre "npm run lint, npm test e npm run spec verdi"
+
+operations:
+  apply:
+    guidance:
+      - Lavora su un branch feat/<nome-change> o fix/<nome-change>, mai su main
+      - Scrivi prima il test, poi il codice
+      - Fai commit con messaggi Conventional Commits; non saltare gli hook
+  archive:
+    guidance:
+      - Archivia il change nella stessa PR che lo implementa, prima dello squash merge
