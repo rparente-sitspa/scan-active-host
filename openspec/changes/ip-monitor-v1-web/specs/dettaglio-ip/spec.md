@@ -8,12 +8,18 @@ Definisce la pagina di dettaglio di un IP, dove l'amministratore verifica prima 
 
 ### Requirement: Dati principali dell'IP
 
-Il dettaglio SHALL mostrare indirizzo, rete, nome DNS corrente, MAC con la data in cui è stato visto, primo e ultimo collegamento, ultimo tempo di risposta e le metriche dell'elenco: giorni fa, giorni di presenza e tasso di risposta. Un IP inesistente MUST dare una pagina "non trovato".
+Il dettaglio SHALL mostrare indirizzo, rete, nome (quello impostato a mano seguito tra parentesi dal nome DNS corrente, altrimenti il nome DNS corrente), MAC con la data in cui è stato visto, primo e ultimo collegamento, ultimo tempo di risposta e le metriche dell'elenco: giorni fa, giorni di presenza e tasso di risposta. Un IP inesistente MUST dare una pagina "non trovato".
 
 #### Scenario: IP esistente
 
 - **WHEN** l'utente apre il dettaglio di 10.100.2.15
 - **THEN** vede gli stessi valori mostrati nella riga dell'elenco, più primo collegamento, data del MAC e ultimo tempo di risposta
+
+#### Scenario: Nome impostato a mano
+
+- **GIVEN** l'IP ha il nome impostato "PC Rossi contabilità" e il nome DNS "pc-015.sit.local"
+- **WHEN** l'utente apre il dettaglio
+- **THEN** il nome è "PC Rossi contabilità (pc-015.sit.local)"; senza nome DNS è "PC Rossi contabilità (nessun nome DNS)"
 
 #### Scenario: IP inesistente
 

@@ -33,11 +33,12 @@ Questa fase rende IP Monitor utilizzabile. È anche il prerequisito per aprire i
   - ultime risposte al ping;
   - stato e nota.
 - **Stato manuale per IP**: Da verificare, In uso, Da eliminare, Liberato, con nota libera. Registra chi l'ha modificato e quando. Lo modifica solo l'amministratore.
+- **Nome impostato a mano**: l'amministratore può dare a un IP un nome, salvato solo in IP Monitor e mai nel DNS. Prevale sul nome DNS in elenco, ricerca, filtri e CSV; il dettaglio lo mostra con il nome DNS tra parentesi. Svuotato il campo, torna il nome DNS.
 - **Pagine di amministrazione**:
   - Scansioni: storico dei cicli con durata, esito, reti e buchi; "Scansiona ora" su una, più o tutte le reti attive; dettaglio di ogni ciclo con i risultati per IP; eliminazione di un ciclo con ricalcolo della presenza e dell'ultimo collegamento;
   - Impostazioni: valori predefiniti di intervallo, ping contemporanei, timeout, tentativi, server DNS, conservazione e finestra delle metriche; elenco delle reti con "Nuova rete", "Modifica", attivazione e disattivazione;
   - ogni rete può avere un valore proprio per ciascuno dei sette parametri; senza valore proprio usa il predefinito in vigore. Ogni rete viene quindi scansionata con il proprio intervallo e i propri parametri.
-- Il database ottiene quattro tabelle nuove: `users`, `ip_status`, `user_home_networks` (reti della home di ogni utente) e `scan_run_networks` (reti di ogni ciclo). La tabella `networks` ottiene sette colonne facoltative con i parametri propri della rete. Le migrazioni si applicano da sole all'avvio.
+- Il database ottiene quattro tabelle nuove: `users`, `ip_status`, `user_home_networks` (reti della home di ogni utente) e `scan_run_networks` (reti di ogni ciclo). La tabella `networks` ottiene sette colonne facoltative con i parametri propri della rete, e `ip_status` la colonna facoltativa `nome` per il nome impostato a mano. Le migrazioni si applicano da sole all'avvio.
 - Il sito continua ad ascoltare solo su `localhost`.
 
 Tipo Conventional Commits previsto: **`feat:`**, quindi una versione minor: da 0.2.0 a 0.3.0. Non ci sono breaking change, perché finora il servizio non aveva pagine né API pubbliche oltre a `/health`, che resta invariata.

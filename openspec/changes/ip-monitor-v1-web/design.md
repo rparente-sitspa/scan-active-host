@@ -162,6 +162,17 @@ Una seconda migrazione, `HomeEScansioniPerRete`, aggiunge:
 
 I cicli già registrati non hanno righe in `scan_run_networks`: la pagina mostra le reti ricavate dai campioni, se ci sono, altrimenti "non registrate".
 
+### D22. Nome impostato a mano in `ip_status`
+
+Il nome impostato è una decisione dell'amministratore, come stato e nota: va nella colonna facoltativa `nome` di `ip_status` (al massimo 255 caratteri), con la migrazione `NomeImpostato`. La scansione non tocca `ip_status`, quindi continua ad aggiornare `hostname_corrente` e lo storico dei nomi DNS senza sapere nulla del nome impostato, e svuotare il campo fa tornare subito al nome DNS.
+
+- `IpStatusService` salva il nome con stato e nota, nello stesso modulo del dettaglio: un nome vuoto o di soli spazi diventa null. Un cambio del solo nome aggiorna autore e data.
+- `IpRow.Nome` diventa il nome mostrato (`nome ?? hostname_corrente`), e `IpRow.NomeDns` porta il nome DNS. Ordinamento, "senza nome" e "nome duplicato" usano `Nome`; la ricerca guarda sia `Nome` sia `NomeDns`.
+- Il CSV aggiunge la colonna "Nome DNS" subito dopo "Nome".
+- Il dettaglio mostra "nome impostato (nome DNS)", oppure "(nessun nome DNS)".
+
+Non si scrive mai nel DNS: il nome resta nel database di IP Monitor, come vuole la regola del servizio in sola lettura.
+
 ### D11. Indirizzi delle pagine
 
 | Pagina                 | Indirizzo                  |
@@ -327,6 +338,6 @@ Le metriche usano la finestra della rete di ogni IP. `MetricsService` raggruppa 
 
 ## Migration Plan
 
-1. All'avvio le migrazioni `UtentiEStatoIp`, `HomeEScansioniPerRete` e `ParametriPerRete` creano le quattro tabelle e le colonne facoltative dei parametri delle reti; i dati raccolti restano intatti e le reti usano i predefiniti.
+1. All'avvio le migrazioni `UtentiEStatoIp`, `HomeEScansioniPerRete`, `ParametriPerRete` e `NomeImpostato` creano le quattro tabelle, le colonne facoltative dei parametri delle reti e il nome impostato degli IP; i dati raccolti restano intatti e le reti usano i predefiniti.
 2. Viene creato "admin". La password è nel log e nel file `admin-password-iniziale.txt`.
 3. Rollback: si ferma il servizio, si ripristina la copia del file del database fatta prima dell'aggiornamento e si rimette la versione precedente. La versione precedente non conosce le nuove tabelle, quindi senza ripristino le ignorerebbe comunque.

@@ -8,7 +8,7 @@ Definisce l'elenco degli IP, la pagina che sostituisce il foglio Excel: una riga
 
 ### Requirement: Colonne dell'elenco
 
-L'elenco SHALL mostrare una riga per ogni IP raccolto, anche di reti disattivate, con: indirizzo, rete, nome DNS corrente, MAC, ultimo collegamento, giorni fa, giorni di presenza su giorni scansionati, tasso di risposta e stato manuale. I valori mancanti MUST comparire come "mai visto" o "n.d.", mai come zero.
+L'elenco SHALL mostrare una riga per ogni IP raccolto, anche di reti disattivate, con: indirizzo, rete, nome, MAC, ultimo collegamento, giorni fa, giorni di presenza su giorni scansionati, tasso di risposta e stato manuale. I valori mancanti MUST comparire come "mai visto" o "n.d.", mai come zero. Il nome è quello impostato a mano, se c'è, altrimenti il nome DNS corrente; filtri e ordinamento per nome usano questo nome.
 
 #### Scenario: IP attivo
 
@@ -64,12 +64,18 @@ L'elenco SHALL permettere di mostrare solo gli IP con giorni di presenza inferio
 
 ### Requirement: Ricerca libera
 
-L'elenco SHALL permettere una ricerca di testo che trova gli IP il cui indirizzo, nome DNS corrente o MAC contiene il testo, senza distinguere maiuscole e minuscole. Nel MAC la ricerca MUST ignorare i separatori, così "001122" e "00:11:22" trovano lo stesso MAC.
+L'elenco SHALL permettere una ricerca di testo che trova gli IP il cui indirizzo, nome impostato a mano, nome DNS corrente o MAC contiene il testo, senza distinguere maiuscole e minuscole. Nel MAC la ricerca MUST ignorare i separatori, così "001122" e "00:11:22" trovano lo stesso MAC.
 
 #### Scenario: Parte del nome
 
 - **WHEN** l'utente cerca "STAMP"
 - **THEN** l'elenco mostra gli IP con un nome come "stampante-2p.sit.local"
+
+#### Scenario: Nome DNS nascosto dal nome impostato
+
+- **GIVEN** l'IP ha il nome impostato "PC Rossi" e il nome DNS "pc-015.sit.local"
+- **WHEN** l'utente cerca "pc-015"
+- **THEN** l'IP compare nell'elenco con il nome "PC Rossi"
 
 #### Scenario: MAC con separatori diversi
 
@@ -79,7 +85,7 @@ L'elenco SHALL permettere una ricerca di testo che trova gli IP il cui indirizzo
 
 ### Requirement: Filtri sui nomi DNS
 
-L'elenco SHALL permettere di mostrare solo gli IP senza nome DNS corrente, oppure solo gli IP il cui nome DNS corrente compare su più di un IP. Il confronto tra nomi MUST ignorare maiuscole e minuscole.
+L'elenco SHALL permettere di mostrare solo gli IP senza nome, oppure solo gli IP il cui nome compare su più di un IP, dove il nome è quello mostrato nell'elenco. Il confronto tra nomi MUST ignorare maiuscole e minuscole.
 
 #### Scenario: Nome duplicato
 
@@ -89,8 +95,8 @@ L'elenco SHALL permettere di mostrare solo gli IP senza nome DNS corrente, oppur
 
 #### Scenario: Senza nome
 
-- **WHEN** l'utente filtra gli IP senza nome DNS
-- **THEN** l'elenco mostra solo gli IP senza nome DNS corrente
+- **WHEN** l'utente filtra gli IP senza nome
+- **THEN** l'elenco mostra solo gli IP senza nome DNS corrente e senza nome impostato a mano
 
 ### Requirement: Filtro per stato manuale
 
@@ -132,13 +138,13 @@ L'elenco SHALL potersi ordinare, in modo crescente o decrescente, per ciascuna c
 
 ### Requirement: Esportazione CSV
 
-L'elenco SHALL esportare in CSV esattamente le righe, le colonne e l'ordine della vista corrente. Il file MUST aprirsi correttamente in Excel in italiano: UTF-8 con BOM, separatore punto e virgola, date come nelle pagine. Un valore che inizia con `=`, `+`, `-` o `@` MUST essere preceduto da un apostrofo.
+L'elenco SHALL esportare in CSV esattamente le righe, le colonne e l'ordine della vista corrente, più la colonna "Nome DNS". Il file MUST aprirsi correttamente in Excel in italiano: UTF-8 con BOM, separatore punto e virgola, date come nelle pagine. La colonna "Nome DNS", subito dopo il nome, MUST contenere il nome DNS corrente. Un valore che inizia con `=`, `+`, `-` o `@` MUST essere preceduto da un apostrofo.
 
 #### Scenario: Vista filtrata
 
 - **GIVEN** l'elenco filtrato mostra 37 righe
 - **WHEN** l'utente esporta in CSV
-- **THEN** il file contiene l'intestazione e 37 righe, con le stesse colonne e lo stesso ordine
+- **THEN** il file contiene l'intestazione e 37 righe, con le stesse colonne più "Nome DNS" e lo stesso ordine
 
 #### Scenario: Nome DNS che sembra una formula
 

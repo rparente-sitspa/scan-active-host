@@ -343,28 +343,55 @@
 
   Poi spostare le pagine delle reti in `Pages/Amministrazione/Reti`, togliere il tab Reti e i conteggi per età, e verificare che i test passino.
 
-## 11. Documentazione e verifica d'insieme
+## 11. Nome impostato a mano (spec `stato-ip`, `dettaglio-ip`, `elenco-ip`)
 
-- [x] 11.1 Aggiornare il `README.md`:
+- [ ] 11.1 Aggiungere a `IpStatus` la colonna facoltativa `nome` (255 caratteri), con i test di schema. Creare la migrazione `NomeImpostato` con il comando di `CLAUDE.md` e verificare che i test di schema passino
+- [ ] 11.2 Scrivere i test di `IpStatusService` con gli scenari della spec `stato-ip` (Nome impostato a mano):
+  - nome salvato con autore e data, anche quando cambia solo il nome;
+  - nome vuoto o di soli spazi che diventa null;
+  - nome di 256 caratteri rifiutato senza cambiare nulla.
+
+  Poi implementare come in design D22 e verificare che i test passino
+
+- [ ] 11.3 Scrivere i test di `IpListService` e del CSV:
+  - nome mostrato al posto del nome DNS, e di nuovo il nome DNS quando si toglie;
+  - ricerca su entrambi i nomi;
+  - "senza nome", "nome duplicato" e ordinamento sul nome mostrato;
+  - colonna "Nome DNS" nel CSV.
+
+  Poi implementare e verificare che i test passino
+
+- [ ] 11.4 Scrivere i test di integrazione del dettaglio IP:
+  - campo del nome nel modulo dell'amministratore;
+  - "nome (nome DNS)" e "(nessun nome DNS)";
+  - nome mostrato come testo;
+  - 403 per il lettore che invia un nome.
+
+  Poi implementare e verificare che i test passino
+
+## 12. Documentazione e verifica d'insieme
+
+- [ ] 12.1 Aggiornare il `README.md`:
   - primo accesso con la password di "admin" (log e file);
   - ruoli;
   - pagine e indirizzi, compresi home, reti e parametri nelle Impostazioni, dettaglio delle scansioni;
+  - nome impostato a mano;
   - `localhost` fino al change di installazione.
 
   Verificare che i passi descritti funzionino seguendoli su un database nuovo.
 
-- [ ] 11.2 Avviare il servizio in sviluppo sulla rete di prova `127.0.0.0/30` e provare a mano nel browser:
+- [ ] 12.2 Avviare il servizio in sviluppo sulla rete di prova `127.0.0.0/30` e provare a mano nel browser:
   - login di "admin" con cambio password;
   - home con i riquadri, scelta delle reti e clic su un riquadro verso l'elenco filtrato;
   - Impostazioni con predefiniti, nuova rete, modifica con parametri propri e disattivazione;
   - elenco con un filtro salvato nei preferiti ed esportazione aperta in Excel;
-  - dettaglio IP con stato e nota;
+  - dettaglio IP con stato, nota e nome impostato a mano, che compare nell'elenco e torna al nome DNS quando si svuota;
   - "Scansiona ora" su una rete, dettaglio del ciclo ed eliminazione;
   - creazione di un lettore e verifica del suo menu e della sua home.
 
   Annotare nella PR quello che è stato verificato.
 
-- [ ] 11.3 Verificare che `npm run lint`, `npm test` e `npm run spec` siano verdi
+- [ ] 12.3 Verificare che `npm run lint`, `npm test` e `npm run spec` siano verdi
 
 ## Workflow follow-up
 
