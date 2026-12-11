@@ -40,6 +40,7 @@ public static partial class IpMonitorServices
         services.AddScoped<SettingsService>();
         services.AddScoped<NetworkService>();
         services.AddScoped<ScanCycle>();
+        services.AddScoped<ScanHistoryService>();
         services.AddScoped<MetricsService>();
         services.AddScoped<IpListService>();
         services.AddScoped<SummaryService>();

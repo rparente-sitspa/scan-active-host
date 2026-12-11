@@ -1,6 +1,9 @@
+using System.Text.Encodings.Web;
+using System.Text.Unicode;
 using IpMonitor.Core.Users;
 using Microsoft.AspNetCore.Authentication.Cookies;
 using Microsoft.AspNetCore.Authorization;
+using Microsoft.Extensions.WebEncoders;
 
 namespace IpMonitor.Service.Web;
 
@@ -13,6 +16,9 @@ public static class WebSetup
 
     public static IServiceCollection AddIpMonitorWeb(this IServiceCollection services)
     {
+        // Le lettere accentate restano tali nell'HTML invece di diventare entità come &#xE8;.
+        // I caratteri pericolosi (<, >, &, virgolette) vengono codificati comunque.
+        services.Configure<WebEncoderOptions>(o => o.TextEncoderSettings = new TextEncoderSettings(UnicodeRanges.All));
         services.AddScoped<SessionValidator>();
         services.AddAuthentication(CookieAuthenticationDefaults.AuthenticationScheme)
             .AddCookie(options =>

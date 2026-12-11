@@ -2,5 +2,41 @@
 @model IpMonitor.Service.Pages.Amministrazione.ImpostazioniModel
 @{
     ViewData["Title"] = "Impostazioni";
+    var dns = ImpostazioniModel.DnsField;
 }
 <h1>Impostazioni</h1>
+
+@if (Model.Errori.Count > 0)
+{
+    <p class="avviso errore" role="alert">Le impostazioni non sono state salvate: correggi i campi segnalati.</p>
+}
+
+<form method="post" class="riquadro">
+    <div class="griglia-moduli">
+        @foreach (var campo in ImpostazioniModel.Campi)
+        {
+            var r = campo.Intervallo;
+            <label>
+                @campo.Etichetta
+                <input name="@campo.Nome" type="number" min="@r.Min" max="@r.Max" value="@Model.Valori.GetValueOrDefault(campo.Nome)" required aria-describedby="aiuto-@campo.Nome errore-@campo.Nome" />
+                <span class="aiuto" id="aiuto-@campo.Nome">da @r.Min a @r.Max, predefinito @r.Default</span>
+                @if (Model.Errori.GetValueOrDefault(campo.Nome) is { } errore)
+                {
+                    <span class="campo-errore" id="errore-@campo.Nome">@errore</span>
+                }
+            </label>
+        }
+        <label>
+            Server DNS
+            <input name="@dns" value="@Model.Valori.GetValueOrDefault(dns)" class="mono" placeholder="quello di sistema" aria-describedby="aiuto-@dns errore-@dns" />
+            <span class="aiuto" id="aiuto-@dns">indirizzo IP del server per i nomi DNS; vuoto, predefinito: quello di sistema</span>
+            @if (Model.Errori.GetValueOrDefault(dns) is { } erroreDns)
+            {
+                <span class="campo-errore" id="errore-@dns">@erroreDns</span>
+            }
+        </label>
+    </div>
+    <div class="azioni">
+        <button type="submit">Salva le impostazioni</button>
+    </div>
+</form>

@@ -179,7 +179,7 @@
 
 ## 6. Pagine di amministrazione (spec `amministrazione`)
 
-- [ ] 6.1 Scrivere i test di integrazione di `/reti`:
+- [x] 6.1 Scrivere i test di integrazione di `/reti`:
   - elenco con il numero di IP e "collegata al server";
   - aggiunta;
   - CIDR con indirizzo host normalizzato;
@@ -188,7 +188,7 @@
 
   Poi implementare la pagina usando `NetworkService` e verificare che i test passino.
 
-- [ ] 6.2 Scrivere i test di `ScanHistoryService`:
+- [x] 6.2 Scrivere i test di `ScanHistoryService`:
   - cicli dal più recente, 50 per pagina;
   - durata;
   - ciclo in corso senza fine;
@@ -196,13 +196,13 @@
 
   Poi implementarlo e verificare che i test passino.
 
-- [ ] 6.3 Scrivere i test di integrazione di `/scansioni`:
+- [x] 6.3 Scrivere i test di integrazione di `/scansioni`:
   - storico con il buco;
   - "Scansiona ora" con il messaggio "Scansione avviata", oppure "Una scansione è già in corso" usando uno scheduler finto.
 
   Poi implementare la pagina e verificare che i test passino.
 
-- [ ] 6.4 Scrivere i test di integrazione di `/impostazioni`:
+- [x] 6.4 Scrivere i test di integrazione di `/impostazioni`:
   - valori, intervalli ammessi e predefiniti mostrati;
   - salvataggio con "Impostazioni salvate";
   - server DNS vuoto salvato come quello di sistema;

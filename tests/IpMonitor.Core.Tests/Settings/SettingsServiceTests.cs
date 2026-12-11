@@ -105,4 +105,23 @@ public class SettingsServiceTests
 
         Assert.Equal(64, impostazioni.Parallelism);
     }
+
+    [Fact]
+    public void Segnala_tutti_i_valori_errati_con_il_loro_campo()
+    {
+        var errori = SettingsService.FieldErrors(new ScanSettings { IntervalMinutes = 30, Attempts = 9, TimeoutMs = 50, DnsServer = "dns.local" });
+
+        Assert.Equal([SettingKeys.TimeoutMs, SettingKeys.Attempts, SettingKeys.DnsServer], errori.Keys);
+        Assert.Equal("Il numero di tentativi deve essere tra 1 e 5: 9 non è ammesso.", errori[SettingKeys.Attempts]);
+        Assert.Empty(SettingsService.FieldErrors(new ScanSettings()));
+    }
+
+    [Fact]
+    public void Ogni_impostazione_numerica_dichiara_intervallo_e_predefinito()
+    {
+        var attempts = Assert.Single(SettingsService.Ranges, r => r.Key == SettingKeys.Attempts);
+
+        Assert.Equal((1, 5, 2), (attempts.Min, attempts.Max, attempts.Default));
+        Assert.Equal(6, SettingsService.Ranges.Count);
+    }
 }

@@ -5,6 +5,9 @@ using Microsoft.EntityFrameworkCore;
 
 namespace IpMonitor.Core.Settings;
 
+/// <summary>Intervallo ammesso e valore predefinito di un'impostazione numerica.</summary>
+public sealed record SettingRange(string Key, int Min, int Max, int Default);
+
 /// <summary>Legge e scrive le impostazioni nella tabella <c>settings</c>, con validazione degli intervalli ammessi.</summary>
 public sealed class SettingsService(IpMonitorDbContext db)
 {
@@ -19,6 +22,32 @@ public sealed class SettingsService(IpMonitorDbContext db)
         new(SettingKeys.RetentionDays, 30, 3650, "La conservazione dei campioni (giorni)", s => s.RetentionDays),
         new(SettingKeys.MetricsWindowDays, 1, 365, "La finestra delle metriche (giorni)", s => s.MetricsWindowDays),
     ];
+
+    public static IReadOnlyList<SettingRange> Ranges { get; } =
+        [.. s_rules.Select(r => new SettingRange(r.Key, r.Min, r.Max, r.Get(new ScanSettings())))];
+
+    /// <summary>Tutti gli errori, per chiave dell'impostazione, così la pagina li mostra accanto ai campi. Vuoto se è tutto valido.</summary>
+    public static Dictionary<string, string> FieldErrors(ScanSettings settings)
+    {
+        ArgumentNullException.ThrowIfNull(settings);
+        var errors = new Dictionary<string, string>();
+        foreach (var rule in s_rules)
+        {
+            var value = rule.Get(settings);
+            if (value < rule.Min || value > rule.Max)
+            {
+                errors[rule.Key] = string.Create(
+                    CultureInfo.InvariantCulture, $"{rule.Label} deve essere tra {rule.Min} e {rule.Max}: {value} non è ammesso.");
+            }
+        }
+
+        if (settings.DnsServer is { } dns && !IPAddress.TryParse(dns, out _))
+        {
+            errors[SettingKeys.DnsServer] = $"Il server DNS deve essere un indirizzo IP: {dns} non è valido.";
+        }
+
+        return errors;
+    }
 
     public async Task<ScanSettings> LoadAsync(CancellationToken cancellationToken = default)
     {
@@ -87,24 +116,12 @@ public sealed class SettingsService(IpMonitorDbContext db)
 
     private static Dictionary<string, string> Validate(ScanSettings settings)
     {
-        var values = new Dictionary<string, string>();
-        foreach (var rule in s_rules)
+        if (FieldErrors(settings).Values.FirstOrDefault() is { } error)
         {
-            var value = rule.Get(settings);
-            if (value < rule.Min || value > rule.Max)
-            {
-                throw new SettingsValidationException(
-                    string.Create(CultureInfo.InvariantCulture, $"{rule.Label} deve essere tra {rule.Min} e {rule.Max}: {value} non è ammesso."));
-            }
-
-            values[rule.Key] = value.ToString(CultureInfo.InvariantCulture);
+            throw new SettingsValidationException(error);
         }
 
-        if (settings.DnsServer is { } dns && !IPAddress.TryParse(dns, out _))
-        {
-            throw new SettingsValidationException($"Il server DNS deve essere un indirizzo IP: {dns} non è valido.");
-        }
-
+        var values = s_rules.ToDictionary(r => r.Key, r => r.Get(settings).ToString(CultureInfo.InvariantCulture));
         values[SettingKeys.DnsServer] = settings.DnsServer ?? string.Empty;
         return values;
     }

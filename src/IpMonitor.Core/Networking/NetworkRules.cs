@@ -3,7 +3,14 @@ namespace IpMonitor.Core.Networking;
 /// <summary>Una rete già definita, attiva o disattivata, da confrontare con quella in validazione.</summary>
 public sealed record ExistingNetwork(int Id, string Name, Cidr Cidr);
 
-/// <summary>Errore di validazione di una rete, con un messaggio da mostrare all'amministratore.</summary>
+/// <summary>Il campo del modulo a cui si riferisce un errore di validazione.</summary>
+public enum NetworkField
+{
+    Nome,
+    Cidr,
+}
+
+/// <summary>Errore di validazione di una rete, con un messaggio da mostrare all'amministratore accanto al campo.</summary>
 public sealed class NetworkValidationException : Exception
 {
     public NetworkValidationException()
@@ -19,6 +26,15 @@ public sealed class NetworkValidationException : Exception
         : base(message, innerException)
     {
     }
+
+    public NetworkValidationException(NetworkField field, string message)
+        : base(message)
+    {
+        Field = field;
+    }
+
+    /// <summary>Il campo sbagliato; null se l'errore non riguarda un campo preciso.</summary>
+    public NetworkField? Field { get; }
 }
 
 /// <summary>Regole delle reti (spec gestione-reti).</summary>
@@ -37,18 +53,20 @@ public static class NetworkRules
 
         if (string.IsNullOrWhiteSpace(name))
         {
-            throw new NetworkValidationException("Il nome è obbligatorio.");
+            throw new NetworkValidationException(NetworkField.Nome, "Il nome è obbligatorio.");
         }
 
         if (!Cidr.TryParse(cidrText, out var cidr))
         {
             throw new NetworkValidationException(
+                NetworkField.Cidr,
                 $"CIDR non valido: {cidrText}. Usa il formato IPv4 a.b.c.d/prefisso, per esempio 10.100.2.0/24.");
         }
 
         if (cidr.Prefix < MinPrefix)
         {
             throw new NetworkValidationException(
+                NetworkField.Cidr,
                 $"La rete {cidr} è troppo grande: il limite è /{MinPrefix}, cioè 4.094 indirizzi.");
         }
 
@@ -56,6 +74,7 @@ public static class NetworkRules
         if (overlapping is not null)
         {
             throw new NetworkValidationException(
+                NetworkField.Cidr,
                 $"La rete {cidr} si sovrappone alla rete {overlapping.Name} ({overlapping.Cidr}).");
         }
 

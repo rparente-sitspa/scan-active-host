@@ -1,6 +1,83 @@
 @page "/scansioni"
 @model IpMonitor.Service.Pages.Amministrazione.ScansioniModel
+@using IpMonitor.Core.Scanning
+@inject ServerTime Ora
 @{
     ViewData["Title"] = "Scansioni";
+    var s = Model.Storico;
 }
 <h1>Scansioni</h1>
+
+<div class="azioni">
+    <form method="post" asp-page-handler="scansiona" class="in-linea">
+        <button type="submit">Scansiona ora</button>
+    </form>
+    @if (Model.InCorso)
+    {
+        <span class="etichetta da_verificare">ciclo in corso</span>
+    }
+</div>
+
+@if (s.Totale == 0)
+{
+    <p class="avviso">Non è ancora stato eseguito nessun ciclo di scansione.</p>
+}
+else
+{
+    <table>
+        <thead>
+            <tr>
+                <th>Inizio</th>
+                <th>Fine</th>
+                <th>Durata</th>
+                <th>Esito</th>
+                <th class="numero">IP controllati</th>
+                <th class="numero">IP attivi</th>
+            </tr>
+        </thead>
+        <tbody>
+            @foreach (var riga in s.Righe)
+            {
+                if (riga is ScanGapEntry buco)
+                {
+                    <tr class="buco"><td colspan="6">@buco.Describe(Ora)</td></tr>
+                }
+                else if (riga is ScanRunEntry ciclo)
+                {
+                    <tr>
+                        <td>@Ora.Format(ciclo.Inizio)</td>
+                        <td>@Ora.Format(ciclo.Fine)</td>
+                        <td>@ScansioniModel.Durata(ciclo.Durata)</td>
+                        <td>
+                            @if (ciclo.InCorso)
+                            {
+                                <span class="etichetta da_verificare">in corso</span>
+                            }
+                            else
+                            {
+                                @ciclo.Esito.ToString()!.ToLowerInvariant()
+                            }
+                        </td>
+                        <td class="numero">@ciclo.IpControllati</td>
+                        <td class="numero">@ciclo.IpAttivi</td>
+                    </tr>
+                }
+            }
+        </tbody>
+    </table>
+
+    @if (s.Pagine > 1)
+    {
+        <nav class="azioni" aria-label="Pagine dello storico">
+            @if (s.Pagina > 1)
+            {
+                <a href="/scansioni?pagina=@(s.Pagina - 1)">← Più recenti</a>
+            }
+            <span>Pagina @s.Pagina di @s.Pagine</span>
+            @if (s.Pagina < s.Pagine)
+            {
+                <a href="/scansioni?pagina=@(s.Pagina + 1)">Meno recenti →</a>
+            }
+        </nav>
+    }
+}

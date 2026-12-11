@@ -42,4 +42,18 @@ public class PagesTests
 
         Assert.Contains("non trovat", html, StringComparison.OrdinalIgnoreCase);
     }
+
+    [Fact]
+    public async Task Le_lettere_accentate_non_diventano_entita()
+    {
+        await using var app = await IpMonitorFactory.CreateAsync();
+        await Dati.ReteAsync(app, "Uffici", "10.100.2.0/24");
+        using var browser = await Utenti.BrowserConAsync(app, IpMonitor.Core.Users.Roles.Lettore);
+
+        // Le intestazioni del riepilogo sono stringhe C# codificate da Razor: devono restare leggibili nel sorgente.
+        var html = (await browser.GetAsync("/")).Html;
+
+        Assert.Contains("Non visti da più di 30 giorni", html, StringComparison.Ordinal);
+        Assert.DoesNotContain("&#xF9;", html, StringComparison.Ordinal);
+    }
 }

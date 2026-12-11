@@ -1,6 +1,93 @@
 @page "/reti"
 @model IpMonitor.Service.Pages.Amministrazione.RetiModel
+@using IpMonitor.Core.Networking
 @{
     ViewData["Title"] = "Reti";
+    string? ErroreDi(string campo) => Model.Errori.GetValueOrDefault(campo);
 }
 <h1>Reti</h1>
+
+@if (ErroreDi("") is { } generale)
+{
+    <p class="avviso errore" role="alert">@generale</p>
+}
+
+@if (Model.Elenco.Count == 0)
+{
+    <p class="avviso">Nessuna rete: aggiungine una qui sotto per iniziare a scansionare.</p>
+}
+else
+{
+    <table>
+        <thead>
+            <tr>
+                <th>Nome</th>
+                <th>CIDR</th>
+                <th>Descrizione</th>
+                <th>Attiva</th>
+                <th>Collegata al server</th>
+                <th class="numero">IP raccolti</th>
+                <th>Azioni</th>
+            </tr>
+        </thead>
+        <tbody>
+            @foreach (var rete in Model.Elenco)
+            {
+                <tr>
+                    <td>@rete.Nome</td>
+                    <td class="mono">@rete.Cidr</td>
+                    <td>@rete.Descrizione</td>
+                    <td>@(rete.Attiva ? "sì" : "no")</td>
+                    <td>@(rete.CollegataAlServer ? "sì" : "no")</td>
+                    <td class="numero">@rete.Ip</td>
+                    <td>
+                        <a href="/reti?modifica=@rete.Id">Modifica</a>
+                        <form method="post" asp-page-handler="attiva" class="in-linea">
+                            <input type="hidden" name="Id" value="@rete.Id" />
+                            <input type="hidden" name="Attiva" value="@(rete.Attiva ? "false" : "true")" />
+                            <button type="submit" class="secondario">@(rete.Attiva ? "Disattiva" : "Riattiva")</button>
+                        </form>
+                    </td>
+                </tr>
+            }
+        </tbody>
+    </table>
+}
+
+<section class="riquadro modulo-stretto">
+    <h2>@(Model.Id is null ? "Nuova rete" : "Modifica rete")</h2>
+    <form method="post" asp-page-handler="salva">
+        @if (Model.Id is { } id)
+        {
+            <input type="hidden" name="Id" value="@id" />
+        }
+        <label>
+            Nome
+            <input name="Nome" value="@Model.Nome" required maxlength="100" aria-describedby="errore-Nome" />
+            @if (ErroreDi(nameof(NetworkField.Nome)) is { } erroreNome)
+            {
+                <span class="campo-errore" id="errore-Nome">@erroreNome</span>
+            }
+        </label>
+        <label>
+            CIDR
+            <input name="Cidr" value="@Model.Cidr" required maxlength="18" placeholder="10.100.2.0/24" class="mono" aria-describedby="errore-Cidr aiuto-Cidr" />
+            @if (ErroreDi(nameof(NetworkField.Cidr)) is { } erroreCidr)
+            {
+                <span class="campo-errore" id="errore-Cidr">@erroreCidr</span>
+            }
+            <span class="aiuto" id="aiuto-Cidr">Al massimo /@NetworkRules.MinPrefix. Un indirizzo host viene corretto, per esempio 10.100.5.77/24 diventa 10.100.5.0/24.</span>
+        </label>
+        <label>
+            Descrizione
+            <input name="Descrizione" value="@Model.Descrizione" maxlength="500" />
+        </label>
+        <div class="azioni">
+            <button type="submit">@(Model.Id is null ? "Aggiungi la rete" : "Salva le modifiche")</button>
+            @if (Model.Id is not null)
+            {
+                <a href="/reti">Annulla</a>
+            }
+        </div>
+    </form>
+</section>
