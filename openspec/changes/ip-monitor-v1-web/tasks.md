@@ -212,7 +212,7 @@
 
 ## 7. Documentazione e verifica d'insieme
 
-- [ ] 7.1 Aggiornare il `README.md`: primo accesso con la password di "admin" (log e file), ruoli, pagine e indirizzi, `localhost` fino al change di installazione. Verificare che i passi descritti funzionino seguendoli su un database nuovo
+- [x] 7.1 Aggiornare il `README.md`: primo accesso con la password di "admin" (log e file), ruoli, pagine e indirizzi, `localhost` fino al change di installazione. Verificare che i passi descritti funzionino seguendoli su un database nuovo
 - [ ] 7.2 Avviare il servizio in sviluppo sulla rete di prova `127.0.0.0/30` e provare a mano nel browser:
   - login di "admin" con cambio password;
   - riepilogo dopo un ciclo;
@@ -223,7 +223,7 @@
 
   Annotare nella PR quello che è stato verificato.
 
-- [ ] 7.3 Verificare che `npm run lint`, `npm test` e `npm run spec` siano verdi
+- [x] 7.3 Verificare che `npm run lint`, `npm test` e `npm run spec` siano verdi
 
 ## Workflow follow-up
 

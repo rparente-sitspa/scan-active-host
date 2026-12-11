@@ -203,7 +203,7 @@ Gli orari si convertono con l'helper `ServerTime`, basato sul `TimeZoneInfo` gi�
 Il nuovo progetto `tests/IpMonitor.Service.Tests` usa `WebApplicationFactory<Program>`, con un `public partial class Program` per renderlo visibile. Nei test:
 
 - **Database:** un file SQLite temporaneo, come `TestDatabase` nei test del Core;
-- **Sonde:** finte, e `ScanScheduler` rimosso dai servizi ospitati, così i test non fanno scansioni vere;
+- **Sonde e scansioni:** sonde finte; `ScanScheduler` resta tra i servizi ospitati ma con un `IScanRunner` che non fa nulla, e le pagine parlano con un `IScanControl` finto. Così i test non fanno scansioni vere e "Scansiona ora" si prova anche con un ciclo già in corso;
 - **Tempo:** `FakeTimeProvider`, sia per il Core sia per lo schema cookie (`AuthenticationOptions.TimeProvider`), così la scadenza delle 8 ore si prova senza aspettare;
 - **Password:** iterazioni PBKDF2 basse;
 - **Antiforgery:** un helper fa il login leggendo il token dal modulo.
