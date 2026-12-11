@@ -54,7 +54,7 @@ L'elenco SHALL permettere di filtrare gli IP visti negli ultimi N giorni, quelli
 
 ### Requirement: Filtro per giorni di presenza
 
-L'elenco SHALL permettere di mostrare solo gli IP con giorni di presenza inferiori a N nella finestra delle metriche, 30 giorni per impostazione predefinita.
+L'elenco SHALL permettere di mostrare solo gli IP con giorni di presenza inferiori a N nella finestra delle metriche della rete dell'IP, 30 giorni per impostazione predefinita.
 
 #### Scenario: Presenza bassa
 

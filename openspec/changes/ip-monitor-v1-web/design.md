@@ -37,7 +37,7 @@ Vincoli che guidano le scelte:
 Le pagine sono Razor Pages in `IpMonitor.Service/Pages`. Ogni pagina chiama un servizio del Core che restituisce un modello già pronto:
 
 - `IpListService`: elenco filtrato e ordinato;
-- `SummaryService`: riepilogo e tab Reti, con gli IP usati e liberi di ogni rete calcolati da `NetworkUsage` (D16);
+- `SummaryService`: IP usati e liberi di ogni rete per la home, calcolati da `NetworkUsage` (D16), e ultima scansione;
 - `IpDetailService`: dettaglio;
 - `UserService`: utenti e password;
 - `IpStatusService`: stato manuale;
@@ -52,7 +52,7 @@ Alternativa scartata: query EF scritte nei `PageModel`. Si possono testare solo 
 
 Il motivo è il volume: con 1.000 IP è irrilevante. In più, i "giorni fa" dipendono dal fuso del server, e il filtro sui nomi duplicati richiede un conteggio su tutto l'insieme. In SQL entrambi sarebbero complicati.
 
-Il riepilogo usa le stesse righe, così i suoi conteggi coincidono per costruzione con l'elenco filtrato (spec `riepilogo-reti`, collegamento all'elenco). Anche IP usati e liberi (D16) si calcolano da queste righe.
+Anche IP usati e liberi della home (D16) si calcolano da queste righe, con gli stessi "giorni fa" dell'elenco.
 
 Alternativa scartata: filtri tradotti in SQL. Si ottiene più velocità che non serve, al prezzo di due implementazioni dei "giorni fa".
 
@@ -71,7 +71,7 @@ I parametri sono in italiano:
 - `stato` (ripetibile, `nessuno` compreso);
 - `ordina` e `verso`.
 
-Il modulo dei filtri usa GET. I link del riepilogo, le intestazioni ordinabili e il link "Esporta CSV" si costruiscono con `ToQuery()`.
+Il modulo dei filtri usa GET. I link dei riquadri della home, le intestazioni ordinabili e il link "Esporta CSV" si costruiscono con `ToQuery()`.
 
 ### D4. CSV scritto a mano
 
@@ -118,9 +118,8 @@ Sempre in `OnValidatePrincipal`, il sistema confronta il `security_stamp` del co
 
 - **Politica predefinita:** il fallback richiede un utente autenticato.
 - **Pagine pubbliche:** `Account/Accesso` e `/health` sono `AllowAnonymous`.
-- **Pagine di amministrazione:** stanno in `Pages/Amministrazione` (Scansioni con dettaglio ed eliminazione, Utenti, Impostazioni), protette con `AuthorizeFolder` e la politica del ruolo amministratore.
-- **Tab Reti:** le pagine stanno in `Pages/Reti`. Elenco e dettaglio sono aperti a ogni utente autenticato; Nuova rete e Modifica hanno l'attributo `[Authorize]` con la politica dell'amministratore sul `PageModel`.
-- **Comandi nelle pagine aperte a tutti:** Razor Pages non autorizza il singolo handler. Il salvataggio dello stato (dettaglio IP) e l'attivazione o disattivazione (dettaglio rete) controllano il ruolo nell'handler e rispondono con `Forbid()`, quindi con la pagina 403. Il lettore non vede i comandi.
+- **Pagine di amministrazione:** stanno in `Pages/Amministrazione` (Scansioni con dettaglio ed eliminazione, Utenti, Impostazioni con le pagine delle reti), protette con `AuthorizeFolder` e la politica del ruolo amministratore.
+- **Comandi nelle pagine aperte a tutti:** Razor Pages non autorizza il singolo handler. Il salvataggio dello stato nel dettaglio IP controlla il ruolo nell'handler e risponde con `Forbid()`, quindi con la pagina 403. Il lettore non vede il comando.
 - **Accesso negato:** si risponde con una pagina 403.
 - **Cambio password obbligatorio:** è un filtro di pagina globale. Se il cookie porta la claim `deve_cambiare_password`, reindirizza al cambio password, tranne che per quella pagina e per l'uscita. Dopo il cambio il sistema emette un nuovo cookie senza la claim.
 
@@ -165,27 +164,25 @@ I cicli già registrati non hanno righe in `scan_run_networks`: la pagina mostra
 
 ### D11. Indirizzi delle pagine
 
-| Pagina                 | Indirizzo                 |
-| ---------------------- | ------------------------- |
-| Home                   | `/`                       |
-| Scelta reti della home | `/home/reti`              |
-| Reti                   | `/reti`                   |
-| Dettaglio rete         | `/reti/{id}`              |
-| Nuova rete             | `/reti/nuova`             |
-| Modifica rete          | `/reti/{id}/modifica`     |
-| Elenco IP              | `/ip`                     |
-| Esportazione           | `/ip/esporta`             |
-| Dettaglio IP           | `/ip/{id}`                |
-| Scansioni              | `/scansioni`              |
-| Dettaglio scansione    | `/scansioni/{id}`         |
-| Conferma eliminazione  | `/scansioni/{id}/elimina` |
-| Utenti                 | `/utenti`                 |
-| Impostazioni           | `/impostazioni`           |
-| Login                  | `/accesso`                |
-| Uscita                 | `/uscita`, solo POST      |
-| Cambio password        | `/password`               |
+| Pagina                 | Indirizzo                  |
+| ---------------------- | -------------------------- |
+| Home                   | `/`                        |
+| Scelta reti della home | `/home/reti`               |
+| Elenco IP              | `/ip`                      |
+| Esportazione           | `/ip/esporta`              |
+| Dettaglio IP           | `/ip/{id}`                 |
+| Scansioni              | `/scansioni`               |
+| Dettaglio scansione    | `/scansioni/{id}`          |
+| Conferma eliminazione  | `/scansioni/{id}/elimina`  |
+| Utenti                 | `/utenti`                  |
+| Impostazioni           | `/impostazioni`            |
+| Nuova rete             | `/impostazioni/reti/nuova` |
+| Modifica rete          | `/impostazioni/reti/{id}`  |
+| Login                  | `/accesso`                 |
+| Uscita                 | `/uscita`, solo POST       |
+| Cambio password        | `/password`                |
 
-Il menu mostra Home, Reti ed Elenco IP a tutti; Scansioni, Utenti e Impostazioni solo all'amministratore.
+Il menu mostra Home ed Elenco IP a tutti; Scansioni, Utenti e Impostazioni solo all'amministratore. Non c'è più un tab Reti: le reti si gestiscono da Impostazioni (D19), e i riquadri della home portano all'elenco IP filtrato.
 
 Le rotte sono impostate con `@page "..."` e convenzioni di cartella.
 
@@ -230,7 +227,7 @@ I test di prestazioni (1.000 IP con 180 giorni) stanno nei test del Core, su `Ip
 
 ### D16. Home: uso delle reti e scelta per utente
 
-`NetworkUsage.Compute`, un calcolo senza database, conta per ogni rete gli IP usati dalle righe di `IpListService.LoadAllAsync` (D2). `SummaryService` lo usa per ogni rete, e la home e il tab Reti leggono il risultato dal riepilogo:
+`NetworkUsage.Compute`, un calcolo senza database, conta per ogni rete gli IP usati dalle righe di `IpListService.LoadAllAsync` (D2). `SummaryService` lo usa per ogni rete, e la home legge il risultato:
 
 - una riga conta se l'indirizzo sta nel CIDR attuale della rete;
 - è usata se lo stato è "In uso", oppure se `GiorniFa <= 180` e lo stato non è "Liberato";
@@ -248,9 +245,11 @@ La barra è un elemento `<meter>`, che non richiede stili in linea e rispetta la
 
 La pagina `/home/reti` è un modulo con una casella per rete, aperto a ogni utente autenticato, e modifica solo le righe dell'utente della sessione.
 
+Il riquadro è un collegamento a `/ip?rete={id}`, costruito con `IpListFilter.ToQuery()`: l'elenco si apre con la rete già scelta nel filtro. I conteggi per età del vecchio dettaglio della rete non ci sono più; gli stessi criteri restano disponibili come filtri dell'elenco.
+
 ### D17. Scansione immediata su reti scelte
 
-`IScanControl.RequestImmediateScan` riceve un insieme facoltativo di id di rete; `null` significa tutte le reti attive. Lo scheduler conserva la richiesta in attesa e la passa a `IScanRunner.RunCycleAsync`. Il ciclo pianificato passa sempre `null`.
+`IScanControl.RequestImmediateScan` riceve un insieme facoltativo di id di rete; `null` significa tutte le reti attive. Lo scheduler conserva la richiesta in attesa e la passa a `IScanRunner.RunCycleAsync`. Il ciclo pianificato passa le reti per cui è arrivata l'ora (D20).
 
 `ScanCycle` filtra le reti attive con l'insieme ricevuto, al momento dell'avvio: una rete disattivata nel frattempo resta esclusa. Il ciclo scrive in `scan_run_networks` le reti effettivamente scansionate.
 
@@ -278,6 +277,41 @@ Il controllo "ciclo in corso" e l'eliminazione non sono atomici rispetto allo sc
 
 La pagina `/scansioni/{id}/elimina` mostra in GET cosa verrà cancellato e in POST esegue. Il servizio scrive un log di livello Warning con il ciclo e l'utente.
 
+### D19. Parametri per rete: colonne facoltative su `networks`
+
+I sette parametri diventano colonne facoltative della tabella `networks`: `intervallo_minuti`, `parallelismo`, `timeout_ms`, `tentativi`, `server_dns`, `conservazione_giorni`, `finestra_metriche_giorni`. Null vuol dire "usa il predefinito". I predefiniti restano nella tabella `settings`, come oggi. La migrazione si chiama `ParametriPerRete` e aggiunge solo colonne nullable: le reti esistenti usano i predefiniti.
+
+`SettingsService.LoadForNetworksAsync` restituisce, per ogni rete, i parametri effettivi (`ScanSettings`): il valore della rete, se c'è, altrimenti il predefinito. Così una modifica del predefinito vale subito per le reti che non hanno un valore proprio. La validazione usa gli stessi intervalli dei predefiniti; `NetworkService` valida nome, CIDR e parametri insieme, e se c'è un errore non salva nulla.
+
+Alternativa scartata: copiare i predefiniti in ogni rete alla creazione. Una modifica del predefinito non arriverebbe alle reti esistenti, che è proprio quello che serve con "predefiniti più eccezioni".
+
+Limite accettato: un server DNS vuoto in una rete vuol dire "usa il predefinito". Non si può quindi forzare il DNS di sistema su una rete quando il predefinito è un server: basta indicare l'indirizzo del server voluto.
+
+Le pagine delle reti stanno in `Pages/Amministrazione/Reti` (`/impostazioni/reti/nuova`, `/impostazioni/reti/{id}`): un modulo con nome, CIDR, descrizione e i sette parametri, ciascuno con il predefinito in vigore accanto. La pagina Impostazioni ha due parti: il modulo dei predefiniti e la tabella delle reti, con i parametri propri, "Modifica", "Attiva"/"Disattiva" e il pulsante "Nuova rete". Dopo il salvataggio si torna a `/impostazioni`.
+
+### D20. Pianificazione per rete
+
+Lo scheduler resta uno e continua a eseguire un ciclo alla volta. In memoria tiene, per ogni rete, l'inizio dell'ultima scansione pianificata. `IScanRunner.GetIntervalsAsync` restituisce l'intervallo effettivo di ogni rete attiva:
+
+- la prossima scadenza di una rete è `ScanPlanner.AfterCycle(ultimo inizio, intervallo, fine dell'ultimo ciclo)`, la stessa regola di oggi: le scadenze cadute durante un ciclo restano saltate;
+- una rete mai scansionata da quando il servizio è partito è in scadenza subito: al primo ciclo dopo l'avvio tutte, e una rete nuova entro un minuto, perché lo scheduler rilegge gli intervalli ogni minuto;
+- il ciclo pianificato riceve tutte le reti in scadenza in quel momento, così reti con lo stesso intervallo restano nello stesso ciclo;
+- la scansione immediata non cambia le scadenze.
+
+Al riavvio del servizio le scadenze ripartono: tutte le reti vengono scansionate nel primo ciclo. È lo stesso comportamento di oggi.
+
+Il buco nello storico e l'avviso "scansioni ferme" della home usano l'intervallo più breve tra le reti attive: è la cadenza minima attesa dei cicli.
+
+### D21. Ciclo, conservazione e metriche per rete
+
+`ScanCycle` scansiona le reti una alla volta, ciascuna con i suoi ping contemporanei, timeout, tentativi e server DNS. La cache ARP si legge una volta, alla fine, come oggi. Il resto del ciclo non cambia.
+
+La pulizia dei campioni, alla fine del ciclo, lavora rete per rete: cancella i campioni degli IP della rete nei cicli iniziati prima della sua conservazione. Vale anche per le reti disattivate. Un IP appartiene alla rete in cui si trova oggi.
+
+L'eliminazione di un ciclo (D18) usa la conservazione più breve tra le reti del ciclo: oltre quella, parte dei campioni potrebbe mancare e il ricalcolo della presenza sarebbe sbagliato. Per i cicli senza reti note si usa il predefinito.
+
+Le metriche usano la finestra della rete di ogni IP. `MetricsService` raggruppa gli IP per finestra e fa una query per ogni finestra diversa, di solito una o due. Ogni riga dell'elenco porta la sua finestra; l'intestazione della colonna dice "negli ultimi N giorni" se tutte le righe hanno la stessa finestra, altrimenti "nella finestra della rete". Il dettaglio IP mostra la finestra della sua rete.
+
 ## Risks / Trade-offs
 
 - **[Password del primo amministratore nel log]** Su Windows, il registro eventi delle applicazioni è leggibile dagli utenti del server. → La password vale una volta sola: va cambiata al primo accesso, e solo allora il sito è utilizzabile. Il change di installazione proteggerà la cartella dati, e il README indicherà di cambiarla subito.
@@ -287,10 +321,12 @@ La pagina `/scansioni/{id}/elimina` mostra in GET cosa verrà cancellato e in PO
 - **[Test di prestazioni su una CI condivisa]** I runner di GitHub hanno tempi variabili. → La soglia di 2 secondi è molto sopra il tempo atteso, che è inferiore a 300 ms. Se diventasse instabile, il test resta eseguibile in locale con il filtro sul tratto.
 - **[Eliminazione di un ciclo irreversibile]** Un clic sbagliato cancella dati di presenza. → Solo l'amministratore la può fare, passando da una pagina di conferma; il log registra chi e quando. Per recuperare serve la copia del database.
 - **[Ultimo collegamento ricostruito al giorno]** Se l'ultima risposta rimasta è fuori dalla conservazione, l'ora esatta è persa. → I "giorni fa" dipendono solo dal giorno, quindi filtri e conteggi restano corretti; il dettaglio mostra la mezzanotte di quel giorno.
+- **[Reti scansionate in sequenza]** Un ciclo con più reti dura la somma delle reti invece del massimo. → Con circa 1.000 indirizzi e i valori predefiniti il ciclo resta sotto i 5 minuti della spec; in cambio ogni rete rispetta il proprio limite di ping contemporanei.
+- **[Scadenze in memoria]** Dopo un riavvio tutte le reti vengono scansionate subito, anche quelle con un intervallo lungo. → Un ciclo in più all'avvio è innocuo, e salvare le scadenze nel database aggiungerebbe stato da tenere allineato.
 - **[600.000 iterazioni PBKDF2]** Ogni login costa circa 0,3 s di CPU. → Con pochi utenti è accettabile, e rende costosi gli attacchi offline.
 
 ## Migration Plan
 
-1. All'avvio le migrazioni `UtentiEStatoIp` e `HomeEScansioniPerRete` creano le quattro tabelle; i dati raccolti restano intatti.
+1. All'avvio le migrazioni `UtentiEStatoIp`, `HomeEScansioniPerRete` e `ParametriPerRete` creano le quattro tabelle e le colonne facoltative dei parametri delle reti; i dati raccolti restano intatti e le reti usano i predefiniti.
 2. Viene creato "admin". La password è nel log e nel file `admin-password-iniziale.txt`.
 3. Rollback: si ferma il servizio, si ripristina la copia del file del database fatta prima dell'aggiornamento e si rimette la versione precedente. La versione precedente non conosce le nuove tabelle, quindi senza ripristino le ignorerebbe comunque.

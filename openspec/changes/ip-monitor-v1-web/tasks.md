@@ -303,20 +303,60 @@
 
   Poi implementare le pagine e verificare che i test passino.
 
-## 10. Documentazione e verifica d'insieme
+## 10. Reti nelle Impostazioni e parametri per rete (spec `amministrazione`, `home`, `scansione`, `storico-ip`, `metriche-ip`)
 
-- [x] 10.1 Aggiornare il `README.md`:
+- [ ] 10.1 Aggiungere a `Network` le sette colonne facoltative dei parametri, con i test di schema. Creare la migrazione `ParametriPerRete` con il comando di `CLAUDE.md` e verificare che i test di schema passino
+- [ ] 10.2 Scrivere i test dei parametri effettivi (`SettingsService.LoadForNetworksAsync`) e della validazione in `NetworkService`:
+  - rete senza valori propri: tutti i predefiniti;
+  - valore proprio che prende il posto del predefinito;
+  - predefinito modificato che arriva alle reti senza valore proprio;
+  - valori fuori intervallo e server DNS non valido rifiutati, senza salvare nulla.
+
+  Poi implementarli come in design D19 e verificare che i test passino.
+
+- [ ] 10.3 Scrivere i test dello scheduler con gli scenari della spec `scansione` (Scansione pianificata):
+  - primo ciclo su tutte le reti attive;
+  - reti con intervalli di 15 e 60 minuti: cicli alle :15, :30, :45 con una rete e all'ora con entrambe;
+  - rete nuova scansionata entro un minuto;
+  - intervallo modificato senza riavvio;
+  - scansione immediata che non sposta le scadenze;
+  - scadenze cadute durante un ciclo lungo saltate.
+
+  Poi implementarlo come in design D20 e verificare che i test passino.
+
+- [ ] 10.4 Scrivere i test del ciclo con parametri per rete:
+  - ping contemporanei, timeout, tentativi e server DNS di ogni rete;
+  - reti scansionate una alla volta;
+  - conservazione propria di una rete nella pulizia dei campioni.
+
+  Poi implementarlo come in design D21 e verificare che i test passino.
+
+- [ ] 10.5 Scrivere i test delle metriche con la finestra della rete (spec `metriche-ip`) in `MetricsService`, `IpListService` e `IpDetailService`, e del filtro per giorni di presenza. Poi implementarle come in design D21 e verificare che i test passino
+- [ ] 10.6 Scrivere i test di storico e home con l'intervallo più breve tra le reti attive (buco nello storico, scansioni ferme) e dell'eliminazione con la conservazione più breve tra le reti del ciclo. Poi implementarli e verificare che i test passino
+- [ ] 10.7 Scrivere i test di integrazione delle pagine:
+  - Impostazioni con la tabella delle reti, i parametri propri e "Nuova rete";
+  - `/impostazioni/reti/nuova` e `/impostazioni/reti/{id}`: salvataggio con e senza parametri, ritorno al predefinito, errori accanto ai campi, attivazione e disattivazione, 404;
+  - 403 per il lettore;
+  - `/reti` e le vecchie pagine non esistono più (404);
+  - riquadro della home che porta a `/ip?rete={id}`;
+  - menu: Home ed Elenco IP per il lettore.
+
+  Poi spostare le pagine delle reti in `Pages/Amministrazione/Reti`, togliere il tab Reti e i conteggi per età, e verificare che i test passino.
+
+## 11. Documentazione e verifica d'insieme
+
+- [ ] 11.1 Aggiornare il `README.md`:
   - primo accesso con la password di "admin" (log e file);
   - ruoli;
-  - pagine e indirizzi, compresi home, tab Reti e dettaglio delle scansioni;
+  - pagine e indirizzi, compresi home, reti e parametri nelle Impostazioni, dettaglio delle scansioni;
   - `localhost` fino al change di installazione.
 
   Verificare che i passi descritti funzionino seguendoli su un database nuovo.
 
-- [ ] 10.2 Avviare il servizio in sviluppo sulla rete di prova `127.0.0.0/30` e provare a mano nel browser:
+- [ ] 11.2 Avviare il servizio in sviluppo sulla rete di prova `127.0.0.0/30` e provare a mano nel browser:
   - login di "admin" con cambio password;
-  - home con i riquadri e scelta delle reti;
-  - tab Reti con dettaglio, nuova rete e modifica;
+  - home con i riquadri, scelta delle reti e clic su un riquadro verso l'elenco filtrato;
+  - Impostazioni con predefiniti, nuova rete, modifica con parametri propri e disattivazione;
   - elenco con un filtro salvato nei preferiti ed esportazione aperta in Excel;
   - dettaglio IP con stato e nota;
   - "Scansiona ora" su una rete, dettaglio del ciclo ed eliminazione;
@@ -324,7 +364,7 @@
 
   Annotare nella PR quello che è stato verificato.
 
-- [x] 10.3 Verificare che `npm run lint`, `npm test` e `npm run spec` siano verdi
+- [ ] 11.3 Verificare che `npm run lint`, `npm test` e `npm run spec` siano verdi
 
 ## Workflow follow-up
 

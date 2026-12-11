@@ -4,13 +4,19 @@
 
 ### Requirement: Conservazione dei dati
 
-Il sistema SHALL cancellare i campioni di ping più vecchi del periodo di conservazione, che vale 180 giorni per impostazione predefinita ed è modificabile tra 30 e 3.650 giorni. Presenza giornaliera, storico dei nomi e registro dei cicli MUST NOT essere mai cancellati automaticamente. Solo l'eliminazione di un singolo ciclo da parte dell'amministratore SHALL togliere quel ciclo dal registro, con i suoi campioni e la sua parte di presenza giornaliera.
+Il sistema SHALL cancellare i campioni di ping più vecchi della conservazione della rete dell'IP: 180 giorni per impostazione predefinita, modificabile tra 30 e 3.650 giorni anche per una singola rete. Presenza giornaliera, storico dei nomi e registro dei cicli MUST NOT essere cancellati automaticamente: solo l'amministratore SHALL poter eliminare un singolo ciclo, con i suoi campioni e la sua parte di presenza.
 
 #### Scenario: Pulizia dei campioni vecchi
 
 - **GIVEN** la conservazione è di 180 giorni
 - **WHEN** termina un ciclo
 - **THEN** non restano campioni di cicli iniziati più di 180 giorni prima
+
+#### Scenario: Conservazione propria di una rete
+
+- **GIVEN** la conservazione predefinita è di 180 giorni e la rete "Ospiti" conserva i campioni per 30 giorni
+- **WHEN** termina un ciclo
+- **THEN** degli IP di "Ospiti" restano solo i campioni degli ultimi 30 giorni, e degli IP delle altre reti quelli degli ultimi 180
 
 #### Scenario: Riepiloghi conservati
 

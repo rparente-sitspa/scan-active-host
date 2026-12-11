@@ -97,25 +97,19 @@ Dopo il login il sistema SHALL mantenere la sessione con un cookie non leggibile
 
 ### Requirement: Ruoli
 
-Il sistema SHALL avere due ruoli. Il lettore MUST poter vedere home, Reti con il dettaglio di ogni rete, elenco IP, dettaglio IP ed esportazione CSV, scegliere le reti della propria home e cambiare la propria password. L'amministratore SHALL poter fare tutto, comprese aggiunta e modifica delle reti, le pagine Scansioni, Utenti e Impostazioni e la modifica dello stato degli IP.
+Il sistema SHALL avere due ruoli. Il lettore MUST poter vedere home, elenco IP, dettaglio IP ed esportazione CSV, scegliere le reti della propria home e cambiare la propria password. L'amministratore SHALL poter fare tutto, comprese le pagine Scansioni, Utenti e Impostazioni, dove si gestiscono le reti, e la modifica dello stato degli IP.
 
 #### Scenario: Lettore su una pagina di amministrazione
 
 - **GIVEN** un utente con ruolo lettore
-- **WHEN** apre la pagina Scansioni o Nuova rete, oppure invia una modifica a una rete
+- **WHEN** apre la pagina Scansioni, Impostazioni o Nuova rete, oppure invia una modifica a una rete
 - **THEN** riceve un accesso negato e nulla viene modificato
-
-#### Scenario: Lettore sul tab Reti
-
-- **GIVEN** un utente con ruolo lettore
-- **WHEN** apre il tab Reti e il dettaglio di una rete
-- **THEN** vede reti e conteggi, ma non i comandi Nuova rete, Modifica, Attiva e Disattiva
 
 #### Scenario: Menu del lettore
 
 - **GIVEN** un utente con ruolo lettore
 - **WHEN** apre una pagina qualsiasi
-- **THEN** il menu mostra Home, Reti ed Elenco IP, ma non Scansioni, Utenti e Impostazioni
+- **THEN** il menu mostra Home ed Elenco IP, ma non Scansioni, Utenti e Impostazioni
 
 ### Requirement: Primo amministratore
 

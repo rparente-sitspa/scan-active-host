@@ -2,13 +2,13 @@
 
 ## Purpose
 
-Definisce la home, la prima pagina dopo il login: una dashboard con un riquadro per ogni rete scelta dall'utente, che mostra a colpo d'occhio quanti IP sono usati e quanti liberi.
+Definisce la home, la prima pagina dopo il login: una dashboard con un riquadro per ogni rete scelta dall'utente, che mostra a colpo d'occhio quanti IP sono usati e quanti liberi e porta all'elenco IP della rete. Mostra anche come è andata l'ultima scansione.
 
 ## ADDED Requirements
 
 ### Requirement: Riquadri delle reti
 
-La home SHALL mostrare un riquadro per ogni rete da vedere, al massimo 9, in ordine di nome. Ogni riquadro SHALL mostrare nome e CIDR della rete, IP usati, IP liberi e una barra con la quota di IP usati, contati come nel tab Reti. Il riquadro MUST portare al dettaglio della rete.
+La home SHALL mostrare un riquadro per ogni rete da vedere, al massimo 9, in ordine di nome. Ogni riquadro SHALL mostrare nome e CIDR della rete, IP usati, IP liberi e una barra con la quota di IP usati. Il riquadro MUST portare all'elenco IP filtrato su quella rete.
 
 #### Scenario: Riquadro di una rete
 
@@ -16,16 +16,50 @@ La home SHALL mostrare un riquadro per ogni rete da vedere, al massimo 9, in ord
 - **WHEN** l'utente apre la home
 - **THEN** il riquadro di "Uffici" mostra 10.100.2.0/24, 54 usati, 200 liberi e la barra al 21%
 
-#### Scenario: Dal riquadro al dettaglio
+#### Scenario: Dal riquadro all'elenco IP
 
 - **WHEN** l'utente clicca sul riquadro di "Uffici"
-- **THEN** si apre il dettaglio della rete "Uffici"
+- **THEN** si apre l'elenco IP con il filtro sulla rete "Uffici" già impostato, e l'elenco mostra solo gli IP di quella rete
 
 #### Scenario: Rete disattivata tra quelle scelte
 
 - **GIVEN** l'utente ha scelto la rete "Magazzino", poi disattivata
 - **WHEN** apre la home
 - **THEN** il riquadro di "Magazzino" compare segnato come non attivo
+
+### Requirement: IP usati e liberi
+
+Un IP SHALL contare come usato se ha lo stato manuale "In uso", oppure se è stato visto negli ultimi 180 giorni e non ha lo stato "Liberato". Gli IP liberi MUST essere gli indirizzi host del CIDR attuale della rete meno gli IP usati. Gli IP raccolti che sono fuori dal CIDR attuale MUST NOT essere contati. La soglia dei 180 giorni MUST usare i "giorni fa" delle metriche.
+
+#### Scenario: Rete /24 con IP di età diverse
+
+- **GIVEN** la rete 10.100.2.0/24 con un IP visto 2 giorni fa, uno visto 180 giorni fa, uno visto 181 giorni fa e gli altri mai visti
+- **WHEN** si contano gli IP della rete
+- **THEN** risultano 2 IP usati e 252 liberi
+
+#### Scenario: Stato manuale In uso
+
+- **GIVEN** un IP mai visto con lo stato "In uso"
+- **WHEN** si contano gli IP della sua rete
+- **THEN** l'IP conta tra gli usati
+
+#### Scenario: Stato manuale Liberato
+
+- **GIVEN** un IP visto ieri con lo stato "Liberato"
+- **WHEN** si contano gli IP della sua rete
+- **THEN** l'IP conta tra i liberi
+
+#### Scenario: Rete non ancora scansionata
+
+- **GIVEN** la rete 10.100.5.0/24 appena aggiunta, senza IP raccolti
+- **WHEN** si contano gli IP della rete
+- **THEN** risultano 0 IP usati e 254 liberi
+
+#### Scenario: CIDR ristretto
+
+- **GIVEN** una rete passata da /24 a /25, con un IP visto ieri nella metà rimasta fuori
+- **WHEN** si contano gli IP della rete
+- **THEN** quell'IP non conta né tra gli usati né tra i liberi
 
 ### Requirement: Reti predefinite della home
 
@@ -70,3 +104,35 @@ Ogni utente, di qualsiasi ruolo, SHALL poter scegliere quali reti vedere nella p
 - **GIVEN** l'utente ha scelto tre reti
 - **WHEN** l'amministratore aggiunge la rete "Laboratorio"
 - **THEN** la home dell'utente mostra ancora solo le tre reti scelte
+
+### Requirement: Stato dell'ultima scansione
+
+La home SHALL mostrare data, ora di inizio ed esito dell'ultimo ciclo di scansione, oppure che è in corso un ciclo. Se nessun ciclo è mai stato eseguito SHALL indicarlo. Se l'ultimo ciclo è più vecchio del doppio dell'intervallo più breve tra le reti attive, MUST segnalare che le scansioni sembrano ferme.
+
+#### Scenario: Ultimo ciclo riuscito
+
+- **GIVEN** l'ultimo ciclo è iniziato oggi alle 14:00 con esito ok
+- **WHEN** si apre la home
+- **THEN** la home mostra "Ultima scansione: oggi 14:00, ok"
+
+#### Scenario: Scansioni ferme
+
+- **GIVEN** l'intervallo più breve tra le reti attive è di 60 minuti e l'ultimo ciclo è iniziato 3 ore fa
+- **WHEN** si apre la home
+- **THEN** la home segnala che le scansioni sembrano ferme
+
+#### Scenario: Servizio appena installato
+
+- **GIVEN** non è ancora stato eseguito nessun ciclo
+- **WHEN** si apre la home
+- **THEN** la home indica che non ci sono ancora scansioni
+
+### Requirement: Orari nel fuso del server
+
+Tutte le date e gli orari mostrati nelle pagine MUST essere convertiti dal formato UTC del database al fuso orario del server, nel formato italiano giorno/mese/anno e ore:minuti.
+
+#### Scenario: Ora legale
+
+- **GIVEN** un ciclo registrato alle 12:00 UTC del 15/07/2026 e il server sul fuso di Roma
+- **WHEN** si apre la home
+- **THEN** l'orario dell'ultima scansione è 15/07/2026 14:00

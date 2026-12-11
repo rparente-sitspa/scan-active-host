@@ -2,36 +2,58 @@
 
 ## Purpose
 
-Definisce le pagine e i comandi con cui l'amministratore governa IP Monitor dal browser: aggiunta e modifica delle reti, storico dei cicli con dettaglio, eliminazione e scansione immediata, impostazioni.
+Definisce le pagine e i comandi con cui l'amministratore governa IP Monitor dal browser: impostazioni con i valori predefiniti, le reti e i loro parametri, storico dei cicli con dettaglio, eliminazione e scansione immediata.
 
 ## ADDED Requirements
 
-### Requirement: Nuova rete
+### Requirement: Reti nelle impostazioni
 
-Il tab Reti SHALL avere, solo per l'amministratore, il pulsante "Nuova rete", che apre una pagina con i campi nome, CIDR e descrizione. Dopo il salvataggio l'amministratore MUST arrivare al dettaglio della nuova rete.
+La pagina Impostazioni SHALL elencare tutte le reti, anche disattivate, con nome, CIDR, descrizione, attiva sì o no, collegata al server sì o no e i parametri che la rete ha diversi dai predefiniti. Da ogni riga l'amministratore SHALL poter aprire la modifica della rete e disattivarla o riattivarla. La pagina SHALL avere il pulsante "Nuova rete".
 
-#### Scenario: Nuova rete
+#### Scenario: Due reti, una disattivata
 
-- **WHEN** l'amministratore preme "Nuova rete" e salva la rete "Produzione" con CIDR 10.100.5.0/24
-- **THEN** vede il dettaglio di "Produzione", attiva, e la rete viene scansionata dal ciclo successivo
-
-### Requirement: Modifica e attivazione di una rete
-
-Il dettaglio di una rete SHALL avere, solo per l'amministratore, il comando "Modifica", che apre una pagina con nome, CIDR e descrizione già compilati, e il comando per disattivare o riattivare la rete.
-
-#### Scenario: Modifica del nome
-
-- **WHEN** l'amministratore apre "Modifica" sulla rete "Produzione", la rinomina "Produzione A" e salva
-- **THEN** torna al dettaglio della rete, che mostra il nome "Produzione A"
+- **GIVEN** le reti "Uffici", attiva con intervallo di 15 minuti, e "Magazzino", disattivata, senza parametri propri
+- **WHEN** l'amministratore apre Impostazioni
+- **THEN** vede entrambe le reti, "Uffici" con l'intervallo di 15 minuti e "Magazzino" segnata come non attiva
 
 #### Scenario: Disattivazione
 
-- **WHEN** l'amministratore disattiva la rete "Produzione" dal suo dettaglio
-- **THEN** la rete compare come non attiva e i suoi IP restano nell'elenco IP
+- **WHEN** l'amministratore disattiva la rete "Produzione" da Impostazioni
+- **THEN** la rete compare come non attiva, non viene più scansionata e i suoi IP restano nell'elenco IP
+
+### Requirement: Nuova rete
+
+Il pulsante "Nuova rete" SHALL aprire una pagina con nome, CIDR, descrizione e i parametri della rete, vuoti. Dopo il salvataggio l'amministratore MUST tornare a Impostazioni con un messaggio di conferma.
+
+#### Scenario: Nuova rete con i valori predefiniti
+
+- **WHEN** l'amministratore preme "Nuova rete" e salva la rete "Produzione" con CIDR 10.100.5.0/24, senza compilare i parametri
+- **THEN** torna a Impostazioni, vede "Produzione" attiva con i valori predefiniti, e la rete viene scansionata entro un minuto
+
+### Requirement: Modifica di una rete
+
+La modifica di una rete SHALL mostrare nome, CIDR, descrizione e i parametri della rete già compilati. Accanto a ogni parametro SHALL comparire il valore predefinito che vale se il campo resta vuoto.
+
+#### Scenario: Modifica del nome
+
+- **WHEN** l'amministratore apre la modifica della rete "Produzione", la rinomina "Produzione A" e salva
+- **THEN** torna a Impostazioni, che mostra il nome "Produzione A"
+
+#### Scenario: Intervallo proprio
+
+- **GIVEN** l'intervallo predefinito è di 60 minuti
+- **WHEN** l'amministratore imposta 15 minuti nella rete "Server" e salva
+- **THEN** la rete "Server" viene scansionata ogni 15 minuti e le altre reti restano a 60
+
+#### Scenario: Ritorno al predefinito
+
+- **GIVEN** la rete "Server" ha l'intervallo proprio di 15 minuti
+- **WHEN** l'amministratore svuota il campo e salva
+- **THEN** la rete "Server" torna all'intervallo predefinito
 
 ### Requirement: Errori nel modulo delle reti
 
-Se una rete non rispetta le regole di validazione, la pagina Nuova rete o Modifica MUST mostrare il messaggio accanto al campo, conservare i valori inseriti e non salvare nulla.
+Se una rete non rispetta le regole di validazione, oppure un suo parametro è fuori dall'intervallo ammesso, la pagina Nuova rete o Modifica MUST mostrare il messaggio accanto al campo, conservare i valori inseriti e non salvare nulla.
 
 #### Scenario: Rete sovrapposta
 
@@ -44,13 +66,18 @@ Se una rete non rispetta le regole di validazione, la pagina Nuova rete o Modifi
 - **WHEN** l'amministratore inserisce 10.100.5.77/24
 - **THEN** la rete viene salvata come 10.100.5.0/24
 
+#### Scenario: Parametro fuori intervallo
+
+- **WHEN** l'amministratore imposta 9 tentativi nella rete "Server" e salva
+- **THEN** il modulo segnala che i tentativi vanno da 1 a 5 e la rete resta com'era
+
 ### Requirement: Storico delle scansioni
 
-La pagina Scansioni SHALL elencare i cicli dal più recente, 50 per pagina, con inizio, fine, durata, esito, reti scansionate, IP controllati e IP attivi. Ogni ciclo SHALL portare al suo dettaglio. Tra due cicli consecutivi distanti più di una volta e mezza l'intervallo impostato, SHALL comparire una riga che segnala il periodo senza scansioni.
+La pagina Scansioni SHALL elencare i cicli dal più recente, 50 per pagina, con inizio, fine, durata, esito, reti scansionate, IP controllati e IP attivi. Ogni ciclo SHALL portare al suo dettaglio. Tra due cicli consecutivi distanti più di una volta e mezza l'intervallo più breve tra le reti attive, SHALL comparire una riga che segnala il periodo senza scansioni.
 
 #### Scenario: Servizio fermo per una notte
 
-- **GIVEN** l'intervallo è di 60 minuti, un ciclo è iniziato alle 20:00 e il successivo alle 07:00
+- **GIVEN** l'intervallo più breve tra le reti attive è di 60 minuti, un ciclo è iniziato alle 20:00 e il successivo alle 07:00
 - **WHEN** l'amministratore apre la pagina Scansioni
 - **THEN** tra i due cicli compare la riga "Nessuna scansione dalle 20:00 alle 07:00"
 
@@ -89,7 +116,7 @@ La pagina Scansioni SHALL avere il pulsante "Scansiona ora" con una casella per 
 
 ### Requirement: Dettaglio di una scansione
 
-Il dettaglio di un ciclo SHALL mostrare inizio, fine, durata, esito e reti scansionate, poi per ogni rete IP controllati e IP che hanno risposto, e per ogni IP controllato se ha risposto e con quale tempo di risposta, in ordine di indirizzo. Se i campioni del ciclo sono già stati cancellati dalla conservazione, il dettaglio MUST indicarlo al posto dei risultati per IP. Per un ciclo inesistente il sistema MUST rispondere con una pagina "non trovato".
+Il dettaglio di un ciclo SHALL mostrare inizio, fine, durata, esito e reti scansionate, poi per ogni rete IP controllati e IP che hanno risposto, e per ogni IP controllato se ha risposto e con quale tempo di risposta, in ordine di indirizzo. Se il ciclo è più vecchio della conservazione più breve tra le sue reti e non ha più campioni, il dettaglio MUST indicarlo al posto dei risultati per IP. Per un ciclo inesistente il sistema MUST rispondere con una pagina "non trovato".
 
 #### Scenario: Ciclo di ieri
 
@@ -99,13 +126,13 @@ Il dettaglio di un ciclo SHALL mostrare inizio, fine, durata, esito e reti scans
 
 #### Scenario: Campioni scaduti
 
-- **GIVEN** la conservazione è di 180 giorni e un ciclo è di 200 giorni fa
+- **GIVEN** la rete "Uffici" conserva i campioni per 180 giorni e un ciclo su "Uffici" è di 200 giorni fa
 - **WHEN** l'amministratore apre il suo dettaglio
 - **THEN** vede i dati del ciclo e il messaggio che i risultati per IP non sono più disponibili
 
 ### Requirement: Eliminazione di una scansione
 
-Il dettaglio di un ciclo concluso SHALL avere il comando "Elimina questa scansione", che chiede conferma su una pagina separata. Dopo la conferma il sistema SHALL cancellare il ciclo e i suoi risultati e ricalcolare i dati degli IP coinvolti. L'eliminazione MUST essere rifiutata con un messaggio se il ciclo è in corso, se è in corso un altro ciclo o se i campioni del ciclo sono già stati cancellati dalla conservazione.
+Il dettaglio di un ciclo concluso SHALL avere il comando "Elimina questa scansione", che chiede conferma su una pagina separata. Dopo la conferma il sistema SHALL cancellare il ciclo e i suoi risultati e ricalcolare i dati degli IP coinvolti. L'eliminazione MUST essere rifiutata con un messaggio se il ciclo è in corso, se è in corso un altro ciclo o se il ciclo è più vecchio della conservazione più breve tra le sue reti, perché parte dei suoi campioni potrebbe essere già stata cancellata.
 
 #### Scenario: Eliminazione confermata
 
@@ -126,18 +153,19 @@ Il dettaglio di un ciclo concluso SHALL avere il comando "Elimina questa scansio
 
 #### Scenario: Ciclo oltre la conservazione
 
-- **GIVEN** la conservazione è di 180 giorni e un ciclo è di 200 giorni fa
+- **GIVEN** un ciclo di 100 giorni fa ha scansionato "Uffici", che conserva i campioni per 180 giorni, e "Ospiti", che li conserva per 90
 - **WHEN** l'amministratore apre il suo dettaglio
 - **THEN** il comando "Elimina questa scansione" non compare, e una richiesta di eliminazione inviata comunque viene rifiutata
 
 ### Requirement: Pagina Impostazioni
 
-La pagina Impostazioni SHALL mostrare e permettere di modificare: intervallo di scansione, ping contemporanei, timeout, tentativi, server DNS, giorni di conservazione dei campioni e giorni della finestra delle metriche. Ogni campo MUST indicare l'intervallo di valori ammesso e il valore predefinito.
+La pagina Impostazioni SHALL mostrare e permettere di modificare i valori predefiniti di: intervallo di scansione, ping contemporanei, timeout, tentativi, server DNS, giorni di conservazione dei campioni e giorni della finestra delle metriche. Ogni valore predefinito vale per le reti che non hanno un valore proprio. Ogni campo MUST indicare l'intervallo di valori ammesso e il valore standard.
 
 #### Scenario: Modifica dell'intervallo
 
-- **WHEN** l'amministratore porta l'intervallo da 60 a 30 minuti e salva
-- **THEN** vede il messaggio "Impostazioni salvate" e la pagina mostra 30 minuti
+- **GIVEN** la rete "Uffici" non ha un intervallo proprio e la rete "Server" ha 15 minuti
+- **WHEN** l'amministratore porta l'intervallo predefinito da 60 a 30 minuti e salva
+- **THEN** vede il messaggio "Impostazioni salvate", la pagina mostra 30 minuti, "Uffici" viene scansionata ogni 30 minuti e "Server" resta a 15
 
 #### Scenario: Server DNS di sistema
 
