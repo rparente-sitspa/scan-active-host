@@ -1,0 +1,42 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>@ViewData["Title"] · IP Monitor</title>
+    <link rel="stylesheet" href="~/css/site.css" asp-append-version="true" />
+</head>
+<body>
+    <header class="barra">
+        <a class="marchio" href="/">IP Monitor</a>
+        @if (User.Identity?.IsAuthenticated == true)
+        {
+            <nav aria-label="Menu principale">
+                <a href="/">Riepilogo</a>
+                <a href="/ip">Elenco IP</a>
+                @if (User.IsInRole(Roles.Amministratore))
+                {
+                    <a href="/reti">Reti</a>
+                    <a href="/scansioni">Scansioni</a>
+                    <a href="/utenti">Utenti</a>
+                    <a href="/impostazioni">Impostazioni</a>
+                }
+            </nav>
+            <div class="utente">
+                <span>@User.Identity.Name</span>
+                <a href="/password">Password</a>
+                <form method="post" action="/uscita" class="in-linea">
+                    <button type="submit" class="collegamento">Esci</button>
+                </form>
+            </div>
+        }
+    </header>
+    <main>
+        @if (TempData["Messaggio"] is string messaggio)
+        {
+            <p class="avviso ok" role="status">@messaggio</p>
+        }
+        @RenderBody()
+    </main>
+</body>
+</html>

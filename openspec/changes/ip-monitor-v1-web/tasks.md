@@ -2,7 +2,7 @@
 
 ## 1. Base del sito e progetto di test
 
-- [ ] 1.1 Aggiungere `Microsoft.AspNetCore.Mvc.Testing` 10.0.x a `Directory.Packages.props` e creare `tests/IpMonitor.Service.Tests` (xUnit v3, `FakeTimeProvider`) nella soluzione. Verificare con `dotnet restore --locked-mode` dopo aver generato il lockfile, e con `dotnet build -c Release` senza avvisi
+- [x] 1.1 Aggiungere `Microsoft.AspNetCore.Mvc.Testing` 10.0.x a `Directory.Packages.props` e creare `tests/IpMonitor.Service.Tests` (xUnit v3, `FakeTimeProvider`) nella soluzione. Verificare con `dotnet restore --locked-mode` dopo aver generato il lockfile, e con `dotnet build -c Release` senza avvisi
 - [ ] 1.2 Scrivere `IpMonitorFactory` (`WebApplicationFactory<Program>`) come in design D15:
   - database temporaneo;
   - sonde finte;
@@ -12,8 +12,8 @@
 
   Verificare con un test che `/health` risponda 200 senza login.
 
-- [ ] 1.3 Scrivere il test che chiede `Content-Security-Policy`, `X-Content-Type-Options`, `X-Frame-Options` e `Referrer-Policy` su una pagina, poi aggiungere il middleware di design D14 e la cultura `it-IT`. Verificare che il test passi
-- [ ] 1.4 Aggiungere Razor Pages, il layout con il menu, `wwwroot/css/site.css` e la pagina 403. Verificare con un test che la pagina di login risponda 200 e contenga il modulo
+- [x] 1.3 Scrivere il test che chiede `Content-Security-Policy`, `X-Content-Type-Options`, `X-Frame-Options` e `Referrer-Policy` su una pagina, poi aggiungere il middleware di design D14 e la cultura `it-IT`. Verificare che il test passi
+- [x] 1.4 Aggiungere Razor Pages, il layout con il menu, `wwwroot/css/site.css` e la pagina 403. Verificare con un test che la pagina di login risponda 200 e contenga il modulo
 
 ## 2. Utenti e password (spec `accesso-utenti`)
 

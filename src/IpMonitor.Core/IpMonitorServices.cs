@@ -36,6 +36,7 @@ public static partial class IpMonitorServices
         // Lo scheduler è anche un singleton, così l'interfaccia web potrà chiedergli "Scansiona ora".
         services.AddSingleton<IScanRunner, ScopedScanRunner>();
         services.AddSingleton<ScanScheduler>();
+        services.AddSingleton<IScanControl>(sp => sp.GetRequiredService<ScanScheduler>());
         services.AddHostedService(sp => sp.GetRequiredService<ScanScheduler>());
         return services;
     }

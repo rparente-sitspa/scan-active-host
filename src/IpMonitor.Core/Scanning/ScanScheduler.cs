@@ -10,11 +10,19 @@ public enum ScanRequestResult
     AlreadyRunning,
 }
 
+/// <summary>Quello che l'interfaccia web può chiedere allo scheduler.</summary>
+public interface IScanControl
+{
+    bool IsRunning { get; }
+
+    ScanRequestResult RequestImmediateScan();
+}
+
 /// <summary>
 /// Esegue i cicli uno alla volta (spec scansione): il primo poco dopo l'avvio, poi uno ogni intervallo
 /// dall'inizio del precedente. Accetta richieste di scansione immediata senza spostare la pianificazione.
 /// </summary>
-public sealed partial class ScanScheduler(IScanRunner runner, TimeProvider time, ILogger<ScanScheduler> logger) : BackgroundService
+public sealed partial class ScanScheduler(IScanRunner runner, TimeProvider time, ILogger<ScanScheduler> logger) : BackgroundService, IScanControl
 {
     public static readonly TimeSpan StartupDelay = TimeSpan.FromSeconds(10);
 
