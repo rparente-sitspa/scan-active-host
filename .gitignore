@@ -16,5 +16,9 @@ TestResults/
 .vs/
 *.user
 
-# Dati locali del servizio (database SQLite)
-data/
+# Dati locali del servizio (database SQLite).
+# Percorso esplicito: su Windows git ignora le maiuscole e `data/` escluderebbe anche le cartelle Data/ del codice.
+/src/IpMonitor.Service/data/
+*.db
+*.db-shm
+*.db-wal
