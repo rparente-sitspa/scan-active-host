@@ -5,6 +5,7 @@ using IpMonitor.Core.Probing;
 using IpMonitor.Core.Scanning;
 using IpMonitor.Core.Settings;
 using IpMonitor.Core.Users;
+using IpMonitor.Core.Web;
 using Microsoft.Data.Sqlite;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
@@ -23,6 +24,7 @@ public static partial class IpMonitorServices
         services.AddDbContext<IpMonitorDbContext>(o => o.UseIpMonitorSqlite(connectionString));
         services.AddSingleton(TimeProvider.System);
         services.AddSingleton(TimeZoneInfo.Local);
+        services.AddSingleton<ServerTime>();
 
         services.AddSingleton<IPinger, IcmpPinger>();
         services.AddSingleton<IReverseDnsResolver, DnsClientReverseResolver>();

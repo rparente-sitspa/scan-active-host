@@ -1,0 +1,72 @@
+@page "/utenti"
+@model IpMonitor.Service.Pages.Amministrazione.UtentiModel
+@inject ServerTime Ora
+@{
+    ViewData["Title"] = "Utenti";
+}
+<h1>Utenti</h1>
+@if (Model.Errore is not null)
+{
+    <p class="avviso errore" role="alert">@Model.Errore</p>
+}
+
+<table>
+    <thead>
+        <tr><th>Utente</th><th>Ruolo</th><th>Stato</th><th>Creato il</th><th>Ruolo</th><th>Attivazione</th><th>Reimposta password</th></tr>
+    </thead>
+    <tbody>
+        @foreach (var u in Model.Elenco)
+        {
+            <tr>
+                <td>@u.Utente</td>
+                <td>@u.Ruolo</td>
+                <td>
+                    @(u.Attivo ? "attivo" : "disattivato")
+                    @if (u.Bloccato) { <span class="etichetta da_eliminare">bloccato</span> }
+                    @if (u.DeveCambiarePassword) { <span class="etichetta">deve cambiare password</span> }
+                </td>
+                <td>@Ora.Format(u.CreatoIl)</td>
+                <td>
+                    <form method="post" asp-page-handler="ruolo" class="in-linea">
+                        <input type="hidden" name="Id" value="@u.Id" />
+                        <select name="Ruolo" aria-label="Ruolo di @u.Utente">
+                            <option value="@Roles.Lettore" selected="@(u.Ruolo == Roles.Lettore)">lettore</option>
+                            <option value="@Roles.Amministratore" selected="@(u.Ruolo == Roles.Amministratore)">amministratore</option>
+                        </select>
+                        <button type="submit" class="secondario">Salva</button>
+                    </form>
+                </td>
+                <td>
+                    <form method="post" asp-page-handler="attivo" class="in-linea">
+                        <input type="hidden" name="Id" value="@u.Id" />
+                        <input type="hidden" name="Attivo" value="@(u.Attivo ? "false" : "true")" />
+                        <button type="submit" class="secondario">@(u.Attivo ? "Disattiva" : "Riattiva")</button>
+                    </form>
+                </td>
+                <td>
+                    <form method="post" asp-page-handler="reimposta" class="in-linea">
+                        <input type="hidden" name="Id" value="@u.Id" />
+                        <input name="NuovaPassword" type="password" autocomplete="new-password" placeholder="Nuova password" aria-label="Nuova password per @u.Utente" required minlength="@PasswordHasher.MinLength" />
+                        <button type="submit" class="secondario">Reimposta</button>
+                    </form>
+                </td>
+            </tr>
+        }
+    </tbody>
+</table>
+
+<section class="riquadro modulo-stretto">
+    <h2>Nuovo utente</h2>
+    <form method="post" asp-page-handler="crea">
+        <label>Nome utente <input name="Utente" value="@Model.Utente" required maxlength="@UserService.MaxNameLength" /></label>
+        <label>Ruolo
+            <select name="Ruolo">
+                <option value="@Roles.Lettore" selected="@(Model.Ruolo != Roles.Amministratore)">lettore: consultazione ed esportazione</option>
+                <option value="@Roles.Amministratore" selected="@(Model.Ruolo == Roles.Amministratore)">amministratore: tutto</option>
+            </select>
+        </label>
+        <label>Password iniziale <input name="PasswordIniziale" type="password" autocomplete="new-password" required minlength="@PasswordHasher.MinLength" />
+            <span class="aiuto">Almeno @PasswordHasher.MinLength caratteri. L'utente la cambierà al primo accesso.</span></label>
+        <button type="submit">Crea utente</button>
+    </form>
+</section>

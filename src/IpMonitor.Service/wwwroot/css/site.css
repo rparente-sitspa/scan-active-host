@@ -390,3 +390,8 @@ tr.buco td {
 .legenda .non-scansionato::before {
   background: var(--non-scansionato);
 }
+
+.modulo-stretto {
+  max-width: 480px;
+  margin-top: 1.5rem;
+}

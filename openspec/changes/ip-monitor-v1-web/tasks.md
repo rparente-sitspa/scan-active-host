@@ -54,7 +54,7 @@
 
 ## 3. Login, sessione e ruoli nel sito (spec `accesso-utenti`)
 
-- [ ] 3.1 Scrivere i test di integrazione del login:
+- [x] 3.1 Scrivere i test di integrazione del login:
   - redirect a `/accesso` con ritorno alla pagina chiesta;
   - login riuscito;
   - messaggio unico "Utente o password non validi";
@@ -62,28 +62,28 @@
 
   Poi implementare autenticazione con cookie e pagine `/accesso` e `/uscita` come in design D6 e D11, e verificare che i test passino.
 
-- [ ] 3.2 Scrivere i test della sessione con `FakeTimeProvider`:
+- [x] 3.2 Scrivere i test della sessione con `FakeTimeProvider`:
   - scadenza dopo 8 ore e 1 minuto senza richieste;
   - sessione ancora valida con una richiesta ogni 7 ore;
   - sessione terminata alla richiesta successiva quando l'utente viene disattivato o cambia ruolo.
 
   Poi implementare `OnValidatePrincipal` (rinnovo e `security_stamp`) e verificare che i test passino.
 
-- [ ] 3.3 Scrivere i test dei ruoli:
+- [x] 3.3 Scrivere i test dei ruoli:
   - il lettore riceve 403 su `/reti`, `/scansioni`, `/utenti` e `/impostazioni`, anche in POST, senza modifiche nel database;
   - il menu del lettore non mostra quelle voci.
 
   Poi aggiungere le politiche e `AuthorizeFolder` come in design D7 e verificare che i test passino.
 
-- [ ] 3.4 Scrivere i test del cambio password obbligatorio:
+- [x] 3.4 Scrivere i test del cambio password obbligatorio:
   - "admin" appena creato viene portato a `/password` da ogni pagina;
   - dopo il cambio vede il riepilogo;
   - password attuale errata o identica rifiutata.
 
   Poi implementare il filtro e la pagina `/password` e verificare che i test passino.
 
-- [ ] 3.5 Scrivere il test che una POST senza token antifalsificazione viene rifiutata e non modifica nulla, e verificare che passi con le impostazioni predefinite di Razor Pages
-- [ ] 3.6 Scrivere i test della pagina `/utenti`:
+- [x] 3.5 Scrivere il test che una POST senza token antifalsificazione viene rifiutata e non modifica nulla, e verificare che passi con le impostazioni predefinite di Razor Pages
+- [x] 3.6 Scrivere i test della pagina `/utenti`:
   - elenco;
   - creazione, con errore per nome già usato;
   - cambio ruolo, disattivazione e reimpostazione della password;
@@ -131,7 +131,7 @@
 
   Poi implementarlo e verificare che i test passino.
 
-- [ ] 4.6 Scrivere i test di `ServerTime`: conversione UTC→fuso del server con ora legale (12:00 UTC del 15/07/2026 → 14:00 a Roma) e formato `dd/MM/yyyy HH:mm`. Poi implementarlo e verificare che i test passino
+- [x] 4.6 Scrivere i test di `ServerTime`: conversione UTC→fuso del server con ora legale (12:00 UTC del 15/07/2026 → 14:00 a Roma) e formato `dd/MM/yyyy HH:mm`. Poi implementarlo e verificare che i test passino
 - [ ] 4.7 Scrivere i test di integrazione:
   - `/` mostra i conteggi con i link all'elenco filtrato;
   - `/ip` applica i filtri dall'indirizzo e indica il numero di righe;
