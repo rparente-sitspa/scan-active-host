@@ -11,7 +11,7 @@ public class SchemaTests
     }
 
     [Fact]
-    public async Task La_migrazione_crea_le_sette_tabelle()
+    public async Task La_migrazione_crea_le_nove_tabelle()
     {
         await using var database = await TestDatabase.CreateAsync();
 
@@ -19,7 +19,7 @@ public class SchemaTests
             "SELECT name AS Value FROM sqlite_master WHERE type = 'table' AND name NOT LIKE 'sqlite_%' AND name NOT LIKE '__EF%'");
 
         Assert.Equivalent(
-            new[] { "networks", "ip_addresses", "scan_runs", "ping_samples", "daily_presence", "hostname_history", "settings" },
+            new[] { "networks", "ip_addresses", "scan_runs", "ping_samples", "daily_presence", "hostname_history", "settings", "users", "ip_status" },
             tabelle);
     }
 
@@ -31,6 +31,8 @@ public class SchemaTests
     [InlineData("daily_presence", new[] { "ip_id", "data", "scansioni", "risposte" })]
     [InlineData("hostname_history", new[] { "id", "ip_id", "hostname", "visto_dal", "visto_fino_al" })]
     [InlineData("settings", new[] { "chiave", "valore" })]
+    [InlineData("users", new[] { "id", "utente", "utente_normalizzato", "hash_password", "ruolo", "attivo", "deve_cambiare_password", "tentativi_falliti", "bloccato_fino_al", "security_stamp", "creato_il" })]
+    [InlineData("ip_status", new[] { "ip_id", "stato", "nota", "modificato_da", "modificato_il" })]
     public async Task Le_colonne_seguono_le_specifiche(string tabella, string[] colonne)
     {
         await using var database = await TestDatabase.CreateAsync();
@@ -45,6 +47,7 @@ public class SchemaTests
     [InlineData("ip_addresses", "network_id", false)]
     [InlineData("ping_samples", "ip_id,scan_run_id", false)]
     [InlineData("hostname_history", "ip_id,visto_fino_al", false)]
+    [InlineData("users", "utente_normalizzato", true)]
     public async Task Gli_indici_esistono(string tabella, string colonne, bool univoco)
     {
         await using var database = await TestDatabase.CreateAsync();
@@ -107,5 +110,18 @@ public class SchemaTests
 
         Assert.Equal(DateTimeKind.Utc, ciclo.Inizio.Kind);
         Assert.Equal(adesso, ciclo.Inizio);
+    }
+
+    [Fact]
+    public async Task Lo_stato_di_un_ip_si_cancella_con_l_ip()
+    {
+        await using var database = await TestDatabase.CreateAsync();
+
+        var chiavi = await QueryStringsAsync(database,
+            "SELECT \"table\" || ':' || \"from\" || ':' || on_delete AS Value FROM pragma_foreign_key_list('ip_status')");
+        var primaria = await QueryStringsAsync(database, "SELECT name AS Value FROM pragma_table_info('ip_status') WHERE pk > 0");
+
+        Assert.Equal(["ip_addresses:ip_id:CASCADE"], chiavi);
+        Assert.Equal(["ip_id"], primaria);
     }
 }

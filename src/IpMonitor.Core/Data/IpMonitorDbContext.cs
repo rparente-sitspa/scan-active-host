@@ -20,6 +20,10 @@ public partial class IpMonitorDbContext(DbContextOptions<IpMonitorDbContext> opt
 
     public DbSet<Setting> Settings => Set<Setting>();
 
+    public DbSet<User> Users => Set<User>();
+
+    public DbSet<IpStatus> IpStatuses => Set<IpStatus>();
+
     protected override void ConfigureConventions(ModelConfigurationBuilder configurationBuilder)
     {
         ArgumentNullException.ThrowIfNull(configurationBuilder);
@@ -27,6 +31,7 @@ public partial class IpMonitorDbContext(DbContextOptions<IpMonitorDbContext> opt
         // SQLite non conserva il "Kind": tutto è salvato in UTC e riletto come UTC.
         configurationBuilder.Properties<DateTime>().HaveConversion<UtcDateTimeConverter>();
         configurationBuilder.Properties<ScanOutcome>().HaveConversion<ScanOutcomeConverter>();
+        configurationBuilder.Properties<IpState>().HaveConversion<IpStateConverter>();
     }
 
     protected override void OnModelCreating(ModelBuilder modelBuilder)
@@ -89,6 +94,27 @@ public partial class IpMonitorDbContext(DbContextOptions<IpMonitorDbContext> opt
             e.Property(s => s.Valore).HasMaxLength(500);
         });
 
+        modelBuilder.Entity<User>(e =>
+        {
+            e.ToTable("users");
+            e.Property(u => u.Utente).HasMaxLength(100);
+            e.Property(u => u.UtenteNormalizzato).HasMaxLength(100);
+            e.HasIndex(u => u.UtenteNormalizzato).IsUnique();
+            e.Property(u => u.HashPassword).HasMaxLength(200);
+            e.Property(u => u.Ruolo).HasMaxLength(20);
+            e.Property(u => u.SecurityStamp).HasMaxLength(64);
+        });
+
+        modelBuilder.Entity<IpStatus>(e =>
+        {
+            e.ToTable("ip_status");
+            e.HasKey(s => s.IpId);
+            e.Property(s => s.Stato).HasMaxLength(20);
+            e.Property(s => s.Nota).HasMaxLength(1000);
+            e.Property(s => s.ModificatoDa).HasMaxLength(100);
+            e.HasOne<IpAddress>().WithOne().HasForeignKey<IpStatus>(s => s.IpId).OnDelete(DeleteBehavior.Cascade);
+        });
+
         // Colonne in snake_case: CollegataAlServer -> collegata_al_server, IpId -> ip_id.
         foreach (var entity in modelBuilder.Model.GetEntityTypes())
         {
@@ -107,6 +133,11 @@ public partial class IpMonitorDbContext(DbContextOptions<IpMonitorDbContext> opt
     private sealed class UtcDateTimeConverter() : ValueConverter<DateTime, DateTime>(
         v => v.Kind == DateTimeKind.Utc ? v : v.ToUniversalTime(),
         v => DateTime.SpecifyKind(v, DateTimeKind.Utc));
+
+    /// <summary>InUso -> in_uso, come nelle specifiche.</summary>
+    private sealed class IpStateConverter() : ValueConverter<IpState, string>(
+        v => ToSnakeCase(v.ToString()),
+        v => Enum.Parse<IpState>(v.Replace("_", string.Empty, StringComparison.Ordinal), true));
 
     private sealed class ScanOutcomeConverter() : ValueConverter<ScanOutcome, string>(
         v => v.ToString().ToLowerInvariant(),

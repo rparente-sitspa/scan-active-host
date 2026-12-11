@@ -118,3 +118,57 @@ public class Setting
 
     public required string Valore { get; set; }
 }
+
+/// <summary>Un utente del sito (spec accesso-utenti). Gli utenti non si cancellano: si disattivano.</summary>
+public class User
+{
+    public int Id { get; set; }
+
+    /// <summary>Il nome come è stato scritto alla creazione, mostrato nelle pagine.</summary>
+    public required string Utente { get; set; }
+
+    /// <summary>Il nome in minuscolo: unico, usato per il login senza distinzione di maiuscole.</summary>
+    public required string UtenteNormalizzato { get; set; }
+
+    public required string HashPassword { get; set; }
+
+    /// <summary>"amministratore" o "lettore" (<see cref="Users.Roles"/>).</summary>
+    public required string Ruolo { get; set; }
+
+    public bool Attivo { get; set; } = true;
+
+    public bool DeveCambiarePassword { get; set; }
+
+    public int TentativiFalliti { get; set; }
+
+    public DateTime? BloccatoFinoAl { get; set; }
+
+    /// <summary>Cambia a ogni modifica che deve chiudere le sessioni aperte (design D6).</summary>
+    public required string SecurityStamp { get; set; }
+
+    public DateTime CreatoIl { get; set; }
+}
+
+/// <summary>Stato manuale di un IP (spec stato-ip). Senza riga, o con stato null, l'IP non ha stato.</summary>
+public enum IpState
+{
+    DaVerificare,
+    InUso,
+    DaEliminare,
+    Liberato,
+}
+
+/// <summary>Stato e nota di un IP, con l'ultima modifica.</summary>
+public class IpStatus
+{
+    public int IpId { get; set; }
+
+    public IpState? Stato { get; set; }
+
+    public string? Nota { get; set; }
+
+    /// <summary>Nome dell'utente come testo: resta leggibile anche se l'utente viene disattivato.</summary>
+    public required string ModificatoDa { get; set; }
+
+    public DateTime ModificatoIl { get; set; }
+}

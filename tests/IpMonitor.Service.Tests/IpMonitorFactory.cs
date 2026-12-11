@@ -3,6 +3,7 @@ using IpMonitor.Core.Probing;
 using IpMonitor.Core.Scanning;
 using IpMonitor.Core.Tests;
 using IpMonitor.Core.Tests.Scanning;
+using IpMonitor.Core.Users;
 using Microsoft.AspNetCore.Hosting;
 using Microsoft.AspNetCore.Mvc.Testing;
 using Microsoft.Extensions.DependencyInjection;
@@ -55,6 +56,10 @@ public sealed class IpMonitorFactory : WebApplicationFactory<Program>
             services.AddSingleton<TimeProvider>(Time);
             services.RemoveAll<TimeZoneInfo>();
             services.AddSingleton(Fuso);
+
+            // Password: poche iterazioni, altrimenti ogni login dei test costerebbe mezzo secondo.
+            services.RemoveAll<PasswordHashingOptions>();
+            services.AddSingleton(new PasswordHashingOptions { Iterations = 1_000 });
 
             services.RemoveAll<IPinger>();
             services.AddSingleton<IPinger, FakePinger>();

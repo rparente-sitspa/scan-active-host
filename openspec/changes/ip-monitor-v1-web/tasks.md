@@ -3,7 +3,7 @@
 ## 1. Base del sito e progetto di test
 
 - [x] 1.1 Aggiungere `Microsoft.AspNetCore.Mvc.Testing` 10.0.x a `Directory.Packages.props` e creare `tests/IpMonitor.Service.Tests` (xUnit v3, `FakeTimeProvider`) nella soluzione. Verificare con `dotnet restore --locked-mode` dopo aver generato il lockfile, e con `dotnet build -c Release` senza avvisi
-- [ ] 1.2 Scrivere `IpMonitorFactory` (`WebApplicationFactory<Program>`) come in design D15:
+- [x] 1.2 Scrivere `IpMonitorFactory` (`WebApplicationFactory<Program>`) come in design D15:
   - database temporaneo;
   - sonde finte;
   - scheduler rimosso dai servizi ospitati;
@@ -17,7 +17,7 @@
 
 ## 2. Utenti e password (spec `accesso-utenti`)
 
-- [ ] 2.1 Scrivere i test di `PasswordHasher`:
+- [x] 2.1 Scrivere i test di `PasswordHasher`:
   - formato `pbkdf2-sha256$...`;
   - salt diverso per due hash della stessa password;
   - verifica corretta ed errata;
@@ -25,8 +25,8 @@
 
   Poi implementarlo come in design D5 e verificare che i test passino.
 
-- [ ] 2.2 Aggiungere l'entità `User` e la tabella `users` (design D10) e scrivere il test di schema per colonne e indice unico su `utente_normalizzato`. Creare la migrazione `UtentiEStatoIp` con il comando di `CLAUDE.md`, insieme all'entità `IpStatus` del task 5.1, e verificare che il test di schema passi
-- [ ] 2.3 Scrivere i test di `UserService.SignInAsync` con `FakeTimeProvider`:
+- [x] 2.2 Aggiungere l'entità `User` e la tabella `users` (design D10) e scrivere il test di schema per colonne e indice unico su `utente_normalizzato`. Creare la migrazione `UtentiEStatoIp` con il comando di `CLAUDE.md`, insieme all'entità `IpStatus` del task 5.1, e verificare che il test di schema passi
+- [x] 2.3 Scrivere i test di `UserService.SignInAsync` con `FakeTimeProvider`:
   - nome senza distinzione di maiuscole;
   - stesso esito per utente inesistente, password errata e utente disattivato;
   - blocco al quinto errore per 15 minuti;
@@ -34,7 +34,7 @@
 
   Poi implementarlo come in design D5 e D8 e verificare che i test passino.
 
-- [ ] 2.4 Scrivere i test di gestione utenti:
+- [x] 2.4 Scrivere i test di gestione utenti:
   - creazione con nome unico;
   - cambio ruolo, disattivazione e riattivazione;
   - reimpostazione della password, che sblocca e obbliga al cambio;
@@ -45,7 +45,7 @@
 
   Poi implementare i metodi di `UserService` e verificare che i test passino.
 
-- [ ] 2.5 Scrivere i test del primo amministratore:
+- [x] 2.5 Scrivere i test del primo amministratore:
   - "admin" creato solo con la tabella vuota, con password casuale e file `admin-password-iniziale.txt` nella cartella del database;
   - nessuna creazione ai riavvii;
   - file cancellato al cambio password.
@@ -141,7 +141,7 @@
 
 ## 5. Dettaglio e stato manuale (spec `dettaglio-ip`, `stato-ip`)
 
-- [ ] 5.1 Aggiungere l'entità `IpStatus` e la tabella `ip_status` (design D10), con il test di schema per chiave, FK con cascata e colonne. Verificare che passi con la migrazione `UtentiEStatoIp` del task 2.2
+- [x] 5.1 Aggiungere l'entità `IpStatus` e la tabella `ip_status` (design D10), con il test di schema per chiave, FK con cascata e colonne. Verificare che passi con la migrazione `UtentiEStatoIp` del task 2.2
 - [ ] 5.2 Scrivere i test di `PresenceCalendar`:
   - 180 giorni, oggi compreso, nel fuso del server;
   - tre casi per giorno;

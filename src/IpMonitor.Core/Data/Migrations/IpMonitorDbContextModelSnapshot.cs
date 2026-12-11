@@ -127,6 +127,37 @@ namespace IpMonitor.Core.Data.Migrations
                     b.ToTable("ip_addresses", (string)null);
                 });
 
+            modelBuilder.Entity("IpMonitor.Core.Data.IpStatus", b =>
+                {
+                    b.Property<int>("IpId")
+                        .HasColumnType("INTEGER")
+                        .HasColumnName("ip_id");
+
+                    b.Property<string>("ModificatoDa")
+                        .IsRequired()
+                        .HasMaxLength(100)
+                        .HasColumnType("TEXT")
+                        .HasColumnName("modificato_da");
+
+                    b.Property<DateTime>("ModificatoIl")
+                        .HasColumnType("TEXT")
+                        .HasColumnName("modificato_il");
+
+                    b.Property<string>("Nota")
+                        .HasMaxLength(1000)
+                        .HasColumnType("TEXT")
+                        .HasColumnName("nota");
+
+                    b.Property<string>("Stato")
+                        .HasMaxLength(20)
+                        .HasColumnType("TEXT")
+                        .HasColumnName("stato");
+
+                    b.HasKey("IpId");
+
+                    b.ToTable("ip_status", (string)null);
+                });
+
             modelBuilder.Entity("IpMonitor.Core.Data.Network", b =>
                 {
                     b.Property<int>("Id")
@@ -246,6 +277,71 @@ namespace IpMonitor.Core.Data.Migrations
                     b.ToTable("settings", (string)null);
                 });
 
+            modelBuilder.Entity("IpMonitor.Core.Data.User", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("INTEGER")
+                        .HasColumnName("id");
+
+                    b.Property<bool>("Attivo")
+                        .HasColumnType("INTEGER")
+                        .HasColumnName("attivo");
+
+                    b.Property<DateTime?>("BloccatoFinoAl")
+                        .HasColumnType("TEXT")
+                        .HasColumnName("bloccato_fino_al");
+
+                    b.Property<DateTime>("CreatoIl")
+                        .HasColumnType("TEXT")
+                        .HasColumnName("creato_il");
+
+                    b.Property<bool>("DeveCambiarePassword")
+                        .HasColumnType("INTEGER")
+                        .HasColumnName("deve_cambiare_password");
+
+                    b.Property<string>("HashPassword")
+                        .IsRequired()
+                        .HasMaxLength(200)
+                        .HasColumnType("TEXT")
+                        .HasColumnName("hash_password");
+
+                    b.Property<string>("Ruolo")
+                        .IsRequired()
+                        .HasMaxLength(20)
+                        .HasColumnType("TEXT")
+                        .HasColumnName("ruolo");
+
+                    b.Property<string>("SecurityStamp")
+                        .IsRequired()
+                        .HasMaxLength(64)
+                        .HasColumnType("TEXT")
+                        .HasColumnName("security_stamp");
+
+                    b.Property<int>("TentativiFalliti")
+                        .HasColumnType("INTEGER")
+                        .HasColumnName("tentativi_falliti");
+
+                    b.Property<string>("Utente")
+                        .IsRequired()
+                        .HasMaxLength(100)
+                        .HasColumnType("TEXT")
+                        .HasColumnName("utente");
+
+                    b.Property<string>("UtenteNormalizzato")
+                        .IsRequired()
+                        .HasMaxLength(100)
+                        .HasColumnType("TEXT")
+                        .HasColumnName("utente_normalizzato");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("UtenteNormalizzato")
+                        .IsUnique();
+
+                    b.ToTable("users", (string)null);
+                });
+
             modelBuilder.Entity("IpMonitor.Core.Data.DailyPresence", b =>
                 {
                     b.HasOne("IpMonitor.Core.Data.IpAddress", null)
@@ -273,6 +369,15 @@ namespace IpMonitor.Core.Data.Migrations
                         .IsRequired();
 
                     b.Navigation("Network");
+                });
+
+            modelBuilder.Entity("IpMonitor.Core.Data.IpStatus", b =>
+                {
+                    b.HasOne("IpMonitor.Core.Data.IpAddress", null)
+                        .WithOne()
+                        .HasForeignKey("IpMonitor.Core.Data.IpStatus", "IpId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
                 });
 
             modelBuilder.Entity("IpMonitor.Core.Data.PingSample", b =>
