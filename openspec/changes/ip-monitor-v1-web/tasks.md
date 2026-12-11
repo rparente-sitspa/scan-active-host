@@ -305,7 +305,7 @@
 
 ## 10. Documentazione e verifica d'insieme
 
-- [ ] 10.1 Aggiornare il `README.md`:
+- [x] 10.1 Aggiornare il `README.md`:
   - primo accesso con la password di "admin" (log e file);
   - ruoli;
   - pagine e indirizzi, compresi home, tab Reti e dettaglio delle scansioni;
@@ -324,7 +324,7 @@
 
   Annotare nella PR quello che è stato verificato.
 
-- [ ] 10.3 Verificare che `npm run lint`, `npm test` e `npm run spec` siano verdi
+- [x] 10.3 Verificare che `npm run lint`, `npm test` e `npm run spec` siano verdi
 
 ## Workflow follow-up
 
