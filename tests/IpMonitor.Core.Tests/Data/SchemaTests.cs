@@ -19,7 +19,7 @@ public class SchemaTests
             "SELECT name AS Value FROM sqlite_master WHERE type = 'table' AND name NOT LIKE 'sqlite_%' AND name NOT LIKE '__EF%'");
 
         Assert.Equivalent(
-            new[] { "networks", "ip_addresses", "scan_runs", "ping_samples", "daily_presence", "hostname_history", "settings", "users", "ip_status" },
+            new[] { "networks", "ip_addresses", "scan_runs", "ping_samples", "daily_presence", "hostname_history", "settings", "users", "ip_status", "user_home_networks", "scan_run_networks" },
             tabelle);
     }
 
@@ -33,6 +33,8 @@ public class SchemaTests
     [InlineData("settings", new[] { "chiave", "valore" })]
     [InlineData("users", new[] { "id", "utente", "utente_normalizzato", "hash_password", "ruolo", "attivo", "deve_cambiare_password", "tentativi_falliti", "bloccato_fino_al", "security_stamp", "creato_il" })]
     [InlineData("ip_status", new[] { "ip_id", "stato", "nota", "modificato_da", "modificato_il" })]
+    [InlineData("user_home_networks", new[] { "user_id", "network_id" })]
+    [InlineData("scan_run_networks", new[] { "scan_run_id", "network_id" })]
     public async Task Le_colonne_seguono_le_specifiche(string tabella, string[] colonne)
     {
         await using var database = await TestDatabase.CreateAsync();
@@ -123,5 +125,20 @@ public class SchemaTests
 
         Assert.Equal(["ip_addresses:ip_id:CASCADE"], chiavi);
         Assert.Equal(["ip_id"], primaria);
+    }
+
+    [Theory]
+    [InlineData("user_home_networks", "user_id,network_id", new[] { "networks:network_id:CASCADE", "users:user_id:CASCADE" })]
+    [InlineData("scan_run_networks", "scan_run_id,network_id", new[] { "networks:network_id:CASCADE", "scan_runs:scan_run_id:CASCADE" })]
+    public async Task Le_tabelle_di_collegamento_hanno_chiave_composta_e_cascata(string tabella, string chiave, string[] esterne)
+    {
+        await using var database = await TestDatabase.CreateAsync();
+
+        var chiavi = await QueryStringsAsync(database,
+            $"SELECT \"table\" || ':' || \"from\" || ':' || on_delete AS Value FROM pragma_foreign_key_list('{tabella}')");
+        var primaria = await QueryStringsAsync(database, $"SELECT name AS Value FROM pragma_table_info('{tabella}') WHERE pk > 0 ORDER BY pk");
+
+        Assert.Equal(esterne, chiavi.Order(StringComparer.Ordinal));
+        Assert.Equal(chiave.Split(','), primaria);
     }
 }

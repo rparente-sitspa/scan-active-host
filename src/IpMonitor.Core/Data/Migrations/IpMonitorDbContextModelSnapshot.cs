@@ -259,6 +259,23 @@ namespace IpMonitor.Core.Data.Migrations
                     b.ToTable("scan_runs", (string)null);
                 });
 
+            modelBuilder.Entity("IpMonitor.Core.Data.ScanRunNetwork", b =>
+                {
+                    b.Property<int>("ScanRunId")
+                        .HasColumnType("INTEGER")
+                        .HasColumnName("scan_run_id");
+
+                    b.Property<int>("NetworkId")
+                        .HasColumnType("INTEGER")
+                        .HasColumnName("network_id");
+
+                    b.HasKey("ScanRunId", "NetworkId");
+
+                    b.HasIndex("NetworkId");
+
+                    b.ToTable("scan_run_networks", (string)null);
+                });
+
             modelBuilder.Entity("IpMonitor.Core.Data.Setting", b =>
                 {
                     b.Property<string>("Chiave")
@@ -342,6 +359,23 @@ namespace IpMonitor.Core.Data.Migrations
                     b.ToTable("users", (string)null);
                 });
 
+            modelBuilder.Entity("IpMonitor.Core.Data.UserHomeNetwork", b =>
+                {
+                    b.Property<int>("UserId")
+                        .HasColumnType("INTEGER")
+                        .HasColumnName("user_id");
+
+                    b.Property<int>("NetworkId")
+                        .HasColumnType("INTEGER")
+                        .HasColumnName("network_id");
+
+                    b.HasKey("UserId", "NetworkId");
+
+                    b.HasIndex("NetworkId");
+
+                    b.ToTable("user_home_networks", (string)null);
+                });
+
             modelBuilder.Entity("IpMonitor.Core.Data.DailyPresence", b =>
                 {
                     b.HasOne("IpMonitor.Core.Data.IpAddress", null)
@@ -391,6 +425,36 @@ namespace IpMonitor.Core.Data.Migrations
                     b.HasOne("IpMonitor.Core.Data.ScanRun", null)
                         .WithMany()
                         .HasForeignKey("ScanRunId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+                });
+
+            modelBuilder.Entity("IpMonitor.Core.Data.ScanRunNetwork", b =>
+                {
+                    b.HasOne("IpMonitor.Core.Data.Network", null)
+                        .WithMany()
+                        .HasForeignKey("NetworkId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.HasOne("IpMonitor.Core.Data.ScanRun", null)
+                        .WithMany()
+                        .HasForeignKey("ScanRunId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+                });
+
+            modelBuilder.Entity("IpMonitor.Core.Data.UserHomeNetwork", b =>
+                {
+                    b.HasOne("IpMonitor.Core.Data.Network", null)
+                        .WithMany()
+                        .HasForeignKey("NetworkId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.HasOne("IpMonitor.Core.Data.User", null)
+                        .WithMany()
+                        .HasForeignKey("UserId")
                         .OnDelete(DeleteBehavior.Cascade)
                         .IsRequired();
                 });

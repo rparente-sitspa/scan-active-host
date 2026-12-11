@@ -5,7 +5,7 @@ using Microsoft.EntityFrameworkCore;
 
 namespace IpMonitor.Core.Inventory;
 
-/// <summary>I conteggi per rete del riepilogo (spec riepilogo-reti).</summary>
+/// <summary>I conteggi per età di una rete (spec riepilogo-reti).</summary>
 public enum SummaryCount
 {
     Totali,
@@ -15,7 +15,15 @@ public enum SummaryCount
     MaiVisti,
 }
 
-public sealed record NetworkSummary(int Id, string Nome, string Cidr, bool Attiva, IReadOnlyDictionary<SummaryCount, int> Conteggi)
+public sealed record NetworkSummary(
+    int Id,
+    string Nome,
+    string Cidr,
+    string? Descrizione,
+    bool Attiva,
+    bool CollegataAlServer,
+    NetworkUsage Uso,
+    IReadOnlyDictionary<SummaryCount, int> Conteggi)
 {
     public int this[SummaryCount count] => Conteggi[count];
 }
@@ -51,7 +59,10 @@ public sealed record LastScan(DateTime? Inizio, ScanOutcome? Esito, bool Ferma)
     }
 }
 
-public sealed record Summary(IReadOnlyList<NetworkSummary> Reti, LastScan UltimaScansione);
+public sealed record Summary(IReadOnlyList<NetworkSummary> Reti, LastScan UltimaScansione)
+{
+    public NetworkSummary? Rete(int id) => Reti.FirstOrDefault(r => r.Id == id);
+}
 
 /// <summary>
 /// Riepilogo per rete. Ogni conteggio è il numero di righe dell'elenco con il filtro di <see cref="FilterFor"/>,
@@ -81,7 +92,7 @@ public sealed class SummaryService(IpMonitorDbContext db, IpListService list, Se
 
         var networks = await db.Networks.AsNoTracking()
             .OrderBy(n => n.Nome)
-            .Select(n => new { n.Id, n.Nome, n.Cidr, n.Attiva })
+            .Select(n => new { n.Id, n.Nome, n.Cidr, n.Descrizione, n.Attiva, n.CollegataAlServer })
             .ToListAsync(cancellationToken).ConfigureAwait(false);
 
         var reti = networks
@@ -89,7 +100,10 @@ public sealed class SummaryService(IpMonitorDbContext db, IpListService list, Se
                 n.Id,
                 n.Nome,
                 n.Cidr,
+                n.Descrizione,
                 n.Attiva,
+                n.CollegataAlServer,
+                NetworkUsage.Compute(n.Id, n.Cidr, rows),
                 Counts.ToDictionary(c => c, c => IpListService.Apply(rows, FilterFor(n.Id, c)).Count)))
             .ToList();
 

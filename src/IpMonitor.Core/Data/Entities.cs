@@ -172,3 +172,19 @@ public class IpStatus
 
     public DateTime ModificatoIl { get; set; }
 }
+
+/// <summary>Una rete scelta da un utente per la propria home (spec home). Senza righe la home usa le reti predefinite.</summary>
+public class UserHomeNetwork
+{
+    public int UserId { get; set; }
+
+    public int NetworkId { get; set; }
+}
+
+/// <summary>Una rete scansionata in un ciclo (spec scansione, registro dei cicli).</summary>
+public class ScanRunNetwork
+{
+    public int ScanRunId { get; set; }
+
+    public int NetworkId { get; set; }
+}

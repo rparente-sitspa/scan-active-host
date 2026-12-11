@@ -137,13 +137,13 @@ public class SessioneTests
             u.SecurityStamp = "nuovo";
         });
 
-        Assert.Equal(HttpStatusCode.Redirect, (await browser.GetAsync("/reti")).Stato);
+        Assert.Equal(HttpStatusCode.Redirect, (await browser.GetAsync("/scansioni")).Stato);
     }
 }
 
 public class RuoliTests
 {
-    public static readonly TheoryData<string> PagineAmministrazione = ["/reti", "/scansioni", "/utenti", "/impostazioni"];
+    public static readonly TheoryData<string> PagineAmministrazione = ["/reti/nuova", "/scansioni", "/utenti", "/impostazioni"];
 
     [Theory]
     [MemberData(nameof(PagineAmministrazione))]
@@ -196,13 +196,17 @@ public class RuoliTests
         var menuLettore = (await lettore.GetAsync("/")).Html;
         var menuAdmin = (await admin.GetAsync("/")).Html;
 
-        foreach (var voce in new[] { "href=\"/reti\"", "href=\"/scansioni\"", "href=\"/utenti\"", "href=\"/impostazioni\"" })
+        foreach (var voce in new[] { "href=\"/scansioni\"", "href=\"/utenti\"", "href=\"/impostazioni\"" })
         {
             Assert.DoesNotContain(voce, menuLettore, StringComparison.Ordinal);
             Assert.Contains(voce, menuAdmin, StringComparison.Ordinal);
         }
 
-        Assert.Contains("href=\"/ip\"", menuLettore, StringComparison.Ordinal);
+        foreach (var voce in new[] { ">Home</a>", "href=\"/reti\"", "href=\"/ip\"" })
+        {
+            Assert.Contains(voce, menuLettore, StringComparison.Ordinal);
+            Assert.Contains(voce, menuAdmin, StringComparison.Ordinal);
+        }
     }
 }
 
@@ -236,9 +240,9 @@ public class CambioPasswordTests
 
         Assert.Equal(HttpStatusCode.Redirect, cambio.Stato);
         Assert.Equal("/", cambio.Destinazione);
-        var riepilogo = await browser.GetAsync("/");
-        Assert.Equal(HttpStatusCode.OK, riepilogo.Stato);
-        Assert.Contains("Password cambiata", riepilogo.Html, StringComparison.Ordinal);
+        var home = await browser.GetAsync("/");
+        Assert.Equal(HttpStatusCode.OK, home.Stato);
+        Assert.Contains("Password cambiata", home.Html, StringComparison.Ordinal);
         Assert.False(File.Exists(Path.Combine(app.DataDirectory, UserService.InitialPasswordFileName)));
     }
 

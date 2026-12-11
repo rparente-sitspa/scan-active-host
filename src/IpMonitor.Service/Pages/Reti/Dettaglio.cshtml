@@ -1,0 +1,68 @@
+@page "/reti/{id:int}"
+@model IpMonitor.Service.Pages.Reti.DettaglioModel
+@{
+    var rete = Model.Rete!;
+    ViewData["Title"] = rete.Nome;
+    var titoli = new Dictionary<SummaryCount, string>
+    {
+        [SummaryCount.Totali] = "IP raccolti",
+        [SummaryCount.Attivi7Giorni] = "Attivi negli ultimi 7 giorni",
+        [SummaryCount.NonVistiDaOltre30] = "Non visti da più di 30 giorni",
+        [SummaryCount.NonVistiDaOltre90] = "Non visti da più di 90 giorni",
+        [SummaryCount.MaiVisti] = "Mai visti",
+    };
+}
+<p><a href="/reti">← Reti</a></p>
+<h1>@rete.Nome</h1>
+
+<dl class="dati">
+    <dt>CIDR</dt>
+    <dd class="mono">@rete.Cidr</dd>
+    <dt>Descrizione</dt>
+    <dd>@rete.Descrizione</dd>
+    <dt>Attiva</dt>
+    <dd>@(rete.Attiva ? "sì" : "no")</dd>
+    <dt>Collegata al server</dt>
+    <dd>@(rete.CollegataAlServer ? "sì" : "no")</dd>
+</dl>
+
+@if (User.IsInRole(Roles.Amministratore))
+{
+    <div class="azioni">
+        <a class="pulsante" href="/reti/@rete.Id/modifica">Modifica</a>
+        <form method="post" asp-page-handler="attiva" class="in-linea">
+            <input type="hidden" name="Attiva" value="@(rete.Attiva ? "false" : "true")" />
+            <button type="submit" class="secondario">@(rete.Attiva ? "Disattiva" : "Riattiva")</button>
+        </form>
+    </div>
+}
+
+<section class="riquadro">
+    <h2>IP usati e liberi</h2>
+    <partial name="_UsoRete" model="rete.Uso" />
+    <p class="tenue">Su @rete.Uso.Indirizzi indirizzi. Un IP è usato se ha lo stato "In uso", oppure se è stato visto negli ultimi @NetworkUsage.UsedWithinDays giorni e non ha lo stato "Liberato".</p>
+</section>
+
+<section class="riquadro">
+    <h2>IP per età</h2>
+    <table>
+        <tbody>
+            @foreach (var conteggio in SummaryService.Counts)
+            {
+                <tr>
+                    <th>@titoli[conteggio]</th>
+                    <td class="numero">
+                        @if (rete[conteggio] == 0)
+                        {
+                            @:0
+                        }
+                        else
+                        {
+                            <a href="/ip?@SummaryService.FilterFor(rete.Id, conteggio).ToQuery()">@rete[conteggio]</a>
+                        }
+                    </td>
+                </tr>
+            }
+        </tbody>
+    </table>
+</section>

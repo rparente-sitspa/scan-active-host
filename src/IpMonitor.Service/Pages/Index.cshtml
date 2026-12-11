@@ -1,28 +1,11 @@
 @page "/"
 @model IpMonitor.Service.Pages.IndexModel
-@inject ServerTime Ora
 @{
-    ViewData["Title"] = "Riepilogo";
-    var ultima = Model.Riepilogo.UltimaScansione;
-    var titoli = new Dictionary<SummaryCount, string>
-    {
-        [SummaryCount.Totali] = "IP totali",
-        [SummaryCount.Attivi7Giorni] = "Attivi negli ultimi 7 giorni",
-        [SummaryCount.NonVistiDaOltre30] = "Non visti da più di 30 giorni",
-        [SummaryCount.NonVistiDaOltre90] = "Non visti da più di 90 giorni",
-        [SummaryCount.MaiVisti] = "Mai visti",
-    };
+    ViewData["Title"] = "Home";
 }
-<h1>Riepilogo</h1>
+<h1>Home</h1>
 
-<p>Ultima scansione: @ultima.Describe(Ora)</p>
-@if (ultima.Ferma)
-{
-    <p class="avviso attenzione" role="alert">
-        Le scansioni sembrano ferme: l'ultimo ciclo è iniziato più del doppio dell'intervallo impostato fa.
-        Controlla che il servizio sia in esecuzione.
-    </p>
-}
+<partial name="_UltimaScansione" model="Model.Riepilogo.UltimaScansione" />
 
 @if (Model.Riepilogo.Reti.Count == 0)
 {
@@ -30,46 +13,34 @@
         Nessuna rete configurata.
         @if (User.IsInRole(Roles.Amministratore))
         {
-            <a href="/reti">Aggiungi una rete</a>
+            <a href="/reti/nuova">Nuova rete</a>
         }
     </p>
 }
 else
 {
-    <table>
-        <thead>
-            <tr>
-                <th>Rete</th>
-                <th>CIDR</th>
-                <th>Attiva</th>
-                @foreach (var conteggio in SummaryService.Counts)
-                {
-                    <th class="numero">@titoli[conteggio]</th>
-                }
-            </tr>
-        </thead>
-        <tbody>
-            @foreach (var rete in Model.Riepilogo.Reti)
-            {
-                <tr>
-                    <td>@rete.Nome</td>
-                    <td class="mono">@rete.Cidr</td>
-                    <td>@(rete.Attiva ? "sì" : "no")</td>
-                    @foreach (var conteggio in SummaryService.Counts)
+    <div class="azioni">
+        <a href="/home/reti">Scegli le reti</a>
+        @if (!Model.SceltaFatta)
+        {
+            <span class="tenue">Ora vedi le prime @HomeNetworksService.MaxNetworks reti attive in ordine di nome.</span>
+        }
+    </div>
+
+    <div class="riquadri">
+        @foreach (var rete in Model.Riquadri)
+        {
+            <a class="riquadro-rete" href="/reti/@rete.Id">
+                <h2>@rete.Nome</h2>
+                <p class="mono">
+                    @rete.Cidr
+                    @if (!rete.Attiva)
                     {
-                        <td class="numero">
-                            @if (rete[conteggio] == 0)
-                            {
-                                @:0
-                            }
-                            else
-                            {
-                                <a href="/ip?@SummaryService.FilterFor(rete.Id, conteggio).ToQuery()">@rete[conteggio]</a>
-                            }
-                        </td>
+                        <span class="etichetta">non attiva</span>
                     }
-                </tr>
-            }
-        </tbody>
-    </table>
+                </p>
+                <partial name="_UsoRete" model="rete.Uso" />
+            </a>
+        }
+    </div>
 }

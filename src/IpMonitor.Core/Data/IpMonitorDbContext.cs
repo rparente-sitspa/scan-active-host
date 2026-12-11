@@ -24,6 +24,10 @@ public partial class IpMonitorDbContext(DbContextOptions<IpMonitorDbContext> opt
 
     public DbSet<IpStatus> IpStatuses => Set<IpStatus>();
 
+    public DbSet<UserHomeNetwork> UserHomeNetworks => Set<UserHomeNetwork>();
+
+    public DbSet<ScanRunNetwork> ScanRunNetworks => Set<ScanRunNetwork>();
+
     protected override void ConfigureConventions(ModelConfigurationBuilder configurationBuilder)
     {
         ArgumentNullException.ThrowIfNull(configurationBuilder);
@@ -113,6 +117,22 @@ public partial class IpMonitorDbContext(DbContextOptions<IpMonitorDbContext> opt
             e.Property(s => s.Nota).HasMaxLength(1000);
             e.Property(s => s.ModificatoDa).HasMaxLength(100);
             e.HasOne<IpAddress>().WithOne().HasForeignKey<IpStatus>(s => s.IpId).OnDelete(DeleteBehavior.Cascade);
+        });
+
+        modelBuilder.Entity<UserHomeNetwork>(e =>
+        {
+            e.ToTable("user_home_networks");
+            e.HasKey(h => new { h.UserId, h.NetworkId });
+            e.HasOne<User>().WithMany().HasForeignKey(h => h.UserId).OnDelete(DeleteBehavior.Cascade);
+            e.HasOne<Network>().WithMany().HasForeignKey(h => h.NetworkId).OnDelete(DeleteBehavior.Cascade);
+        });
+
+        modelBuilder.Entity<ScanRunNetwork>(e =>
+        {
+            e.ToTable("scan_run_networks");
+            e.HasKey(r => new { r.ScanRunId, r.NetworkId });
+            e.HasOne<ScanRun>().WithMany().HasForeignKey(r => r.ScanRunId).OnDelete(DeleteBehavior.Cascade);
+            e.HasOne<Network>().WithMany().HasForeignKey(r => r.NetworkId).OnDelete(DeleteBehavior.Cascade);
         });
 
         // Colonne in snake_case: CollegataAlServer -> collegata_al_server, IpId -> ip_id.

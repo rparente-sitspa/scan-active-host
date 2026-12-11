@@ -44,6 +44,7 @@ public static partial class IpMonitorServices
         services.AddScoped<MetricsService>();
         services.AddScoped<IpListService>();
         services.AddScoped<SummaryService>();
+        services.AddScoped<HomeNetworksService>();
         services.AddScoped<IpStatusService>();
         services.AddScoped<IpDetailService>();
 

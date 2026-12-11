@@ -12,11 +12,11 @@
         @if (User.Identity?.IsAuthenticated == true)
         {
             <nav aria-label="Menu principale">
-                <a href="/">Riepilogo</a>
+                <a href="/">Home</a>
+                <a href="/reti">Reti</a>
                 <a href="/ip">Elenco IP</a>
                 @if (User.IsInRole(Roles.Amministratore))
                 {
-                    <a href="/reti">Reti</a>
                     <a href="/scansioni">Scansioni</a>
                     <a href="/utenti">Utenti</a>
                     <a href="/impostazioni">Impostazioni</a>

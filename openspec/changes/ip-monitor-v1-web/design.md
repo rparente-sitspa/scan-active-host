@@ -40,7 +40,10 @@ Le pagine sono Razor Pages in `IpMonitor.Service/Pages`. Ogni pagina chiama un s
 - `SummaryService`: riepilogo;
 - `IpDetailService`: dettaglio;
 - `UserService`: utenti e password;
-- `IpStatusService`: stato manuale.
+- `IpStatusService`: stato manuale;
+- `NetworkUsageService`: IP usati e liberi per rete, per la home e il tab Reti (D16);
+- `HomeNetworksService`: reti scelte per la home di ogni utente (D16);
+- `ScanHistoryService`: storico, dettaglio ed eliminazione dei cicli (D18).
 
 Alternativa scartata: query EF scritte nei `PageModel`. Si possono testare solo avviando il sito, e la logica dei filtri finirebbe sparsa tra le pagine.
 
@@ -50,7 +53,7 @@ Alternativa scartata: query EF scritte nei `PageModel`. Si possono testare solo 
 
 Il motivo è il volume: con 1.000 IP è irrilevante. In più, i "giorni fa" dipendono dal fuso del server, e il filtro sui nomi duplicati richiede un conteggio su tutto l'insieme. In SQL entrambi sarebbero complicati.
 
-Il riepilogo usa le stesse righe, così i suoi conteggi coincidono per costruzione con l'elenco filtrato (spec `riepilogo-reti`, collegamento all'elenco).
+Il riepilogo usa le stesse righe, così i suoi conteggi coincidono per costruzione con l'elenco filtrato (spec `riepilogo-reti`, collegamento all'elenco). Anche IP usati e liberi (D16) si calcolano da queste righe.
 
 Alternativa scartata: filtri tradotti in SQL. Si ottiene più velocità che non serve, al prezzo di due implementazioni dei "giorni fa".
 
@@ -116,8 +119,9 @@ Sempre in `OnValidatePrincipal`, il sistema confronta il `security_stamp` del co
 
 - **Politica predefinita:** il fallback richiede un utente autenticato.
 - **Pagine pubbliche:** `Account/Accesso` e `/health` sono `AllowAnonymous`.
-- **Pagine di amministrazione:** stanno in `Pages/Amministrazione` (Reti, Scansioni, Utenti, Impostazioni), protette con `AuthorizeFolder` e la politica del ruolo amministratore.
-- **Stato manuale:** il salvataggio è un handler POST del dettaglio, protetto con un attributo sulla singola azione. Il dettaglio resta visibile al lettore.
+- **Pagine di amministrazione:** stanno in `Pages/Amministrazione` (Scansioni con dettaglio ed eliminazione, Utenti, Impostazioni), protette con `AuthorizeFolder` e la politica del ruolo amministratore.
+- **Tab Reti:** le pagine stanno in `Pages/Reti`. Elenco e dettaglio sono aperti a ogni utente autenticato; Nuova rete e Modifica hanno l'attributo `[Authorize]` con la politica dell'amministratore sul `PageModel`.
+- **Comandi nelle pagine aperte a tutti:** Razor Pages non autorizza il singolo handler. Il salvataggio dello stato (dettaglio IP) e l'attivazione o disattivazione (dettaglio rete) controllano il ruolo nell'handler e rispondono con `Forbid()`, quindi con la pagina 403. Il lettore non vede i comandi.
 - **Accesso negato:** si risponde con una pagina 403.
 - **Cambio password obbligatorio:** è un filtro di pagina globale. Se il cookie porta la claim `deve_cambiare_password`, reindirizza al cambio password, tranne che per quella pagina e per l'uscita. Dopo il cambio il sistema emette un nuovo cookie senza la claim.
 
@@ -153,21 +157,36 @@ Il file viene cancellato quando "admin" cambia la password. Con `dotnet run` il 
 
 La migrazione si chiama `UtentiEStatoIp` e si crea con il comando di `CLAUDE.md`. Non tocca le tabelle esistenti.
 
+Una seconda migrazione, `HomeEScansioniPerRete`, aggiunge:
+
+- **`user_home_networks`:** `user_id` e `network_id`, chiave composta, FK con cancellazione a cascata verso `users` e `networks`;
+- **`scan_run_networks`:** `scan_run_id` e `network_id`, chiave composta, FK con cascata verso `scan_runs` e verso `networks`.
+
+I cicli già registrati non hanno righe in `scan_run_networks`: la pagina mostra le reti ricavate dai campioni, se ci sono, altrimenti "non registrate".
+
 ### D11. Indirizzi delle pagine
 
-| Pagina          | Indirizzo            |
-| --------------- | -------------------- |
-| Riepilogo       | `/`                  |
-| Elenco IP       | `/ip`                |
-| Esportazione    | `/ip/esporta`        |
-| Dettaglio       | `/ip/{id}`           |
-| Reti            | `/reti`              |
-| Scansioni       | `/scansioni`         |
-| Utenti          | `/utenti`            |
-| Impostazioni    | `/impostazioni`      |
-| Login           | `/accesso`           |
-| Uscita          | `/uscita`, solo POST |
-| Cambio password | `/password`          |
+| Pagina                 | Indirizzo                 |
+| ---------------------- | ------------------------- |
+| Home                   | `/`                       |
+| Scelta reti della home | `/home/reti`              |
+| Reti                   | `/reti`                   |
+| Dettaglio rete         | `/reti/{id}`              |
+| Nuova rete             | `/reti/nuova`             |
+| Modifica rete          | `/reti/{id}/modifica`     |
+| Elenco IP              | `/ip`                     |
+| Esportazione           | `/ip/esporta`             |
+| Dettaglio IP           | `/ip/{id}`                |
+| Scansioni              | `/scansioni`              |
+| Dettaglio scansione    | `/scansioni/{id}`         |
+| Conferma eliminazione  | `/scansioni/{id}/elimina` |
+| Utenti                 | `/utenti`                 |
+| Impostazioni           | `/impostazioni`           |
+| Login                  | `/accesso`                |
+| Uscita                 | `/uscita`, solo POST      |
+| Cambio password        | `/password`               |
+
+Il menu mostra Home, Reti ed Elenco IP a tutti; Scansioni, Utenti e Impostazioni solo all'amministratore.
 
 Le rotte sono impostate con `@page "..."` e convenzioni di cartella.
 
@@ -203,12 +222,62 @@ Gli orari si convertono con l'helper `ServerTime`, basato sul `TimeZoneInfo` gi�
 Il nuovo progetto `tests/IpMonitor.Service.Tests` usa `WebApplicationFactory<Program>`, con un `public partial class Program` per renderlo visibile. Nei test:
 
 - **Database:** un file SQLite temporaneo, come `TestDatabase` nei test del Core;
-- **Sonde e scansioni:** sonde finte; `ScanScheduler` resta tra i servizi ospitati ma con un `IScanRunner` che non fa nulla, e le pagine parlano con un `IScanControl` finto. Così i test non fanno scansioni vere e "Scansiona ora" si prova anche con un ciclo già in corso;
+- **Sonde e scansioni:** sonde finte; `ScanScheduler` resta tra i servizi ospitati ma con un `IScanRunner` che non fa nulla, e le pagine parlano con un `IScanControl` finto che registra le reti chieste. Così i test non fanno scansioni vere e "Scansiona ora" si prova anche con un ciclo già in corso;
 - **Tempo:** `FakeTimeProvider`, sia per il Core sia per lo schema cookie (`AuthenticationOptions.TimeProvider`), così la scadenza delle 8 ore si prova senza aspettare;
 - **Password:** iterazioni PBKDF2 basse;
 - **Antiforgery:** un helper fa il login leggendo il token dal modulo.
 
 I test di prestazioni (1.000 IP con 180 giorni) stanno nei test del Core, su `IpListService` e sul CSV. Hanno la soglia di 2 secondi della spec e il tratto `Prestazioni`.
+
+### D16. Home: uso delle reti e scelta per utente
+
+`NetworkUsageService` calcola per ogni rete gli IP usati dalle righe di `IpListService.LoadAllAsync` (D2):
+
+- una riga conta se l'indirizzo sta nel CIDR attuale della rete;
+- è usata se lo stato è "In uso", oppure se `GiorniFa <= 180` e lo stato non è "Liberato";
+- i liberi sono il numero di indirizzi host del CIDR, con la stessa regola dello scanner (/31 e /32 compresi), meno gli usati.
+
+I 180 giorni sono una costante (`NetworkUsage.UsedWithinDays`), non un'impostazione: la spec li fissa, e una regola in più nelle Impostazioni non serve finché nessuno la chiede.
+
+La barra è un elemento `<meter>`, che non richiede stili in linea e rispetta la CSP `style-src 'self'`. Accanto c'è la percentuale come testo, arrotondata all'intero.
+
+`HomeNetworksService` legge e salva le righe di `user_home_networks`:
+
+- senza righe, la home usa le prime 9 reti attive in ordine di nome;
+- il salvataggio sostituisce tutte le righe dell'utente in una transazione, e rifiuta più di 9 reti;
+- salvare senza reti cancella le righe e quindi torna al predefinito: non serve un campo in più per distinguere "mai scelto".
+
+La pagina `/home/reti` è un modulo con una casella per rete, aperto a ogni utente autenticato, e modifica solo le righe dell'utente della sessione.
+
+### D17. Scansione immediata su reti scelte
+
+`IScanControl.RequestImmediateScan` riceve un insieme facoltativo di id di rete; `null` significa tutte le reti attive. Lo scheduler conserva la richiesta in attesa e la passa a `IScanRunner.RunAsync`. Il ciclo pianificato passa sempre `null`.
+
+`ScanCycle` filtra le reti attive con l'insieme ricevuto, al momento dell'avvio: una rete disattivata nel frattempo resta esclusa. Il ciclo scrive in `scan_run_networks` le reti effettivamente scansionate.
+
+Il resto del ciclo non cambia: presenza giornaliera, campioni e metriche contano solo gli IP scansionati, quindi un ciclo parziale non abbassa il tasso di risposta delle reti escluse.
+
+### D18. Dettaglio ed eliminazione di un ciclo
+
+Il dettaglio di un ciclo unisce `ping_samples` con `ip_addresses` e `networks`: per rete, controllati e risposte; per IP, esito e RTT, in ordine di `indirizzo_num`. Se il ciclo non ha campioni ed è più vecchio della conservazione, la pagina lo dice.
+
+L'eliminazione, in `ScanHistoryService.DeleteAsync`, avviene in una sola transazione:
+
+1. rifiuta se lo scheduler ha un ciclo in corso, se il ciclo non è concluso o se è più vecchio della conservazione;
+2. legge i campioni del ciclo;
+3. per il giorno del ciclo, nel fuso del server, toglie una scansione a ogni IP campionato e una risposta a chi ha risposto; cancella le righe di `daily_presence` che restano a zero scansioni;
+4. cancella campioni, righe di `scan_run_networks` e il ciclo;
+5. per gli IP che hanno risposto nel ciclo ricalcola:
+   - ultimo collegamento e RTT dal campione riuscito più recente rimasto (inizio del suo ciclo);
+   - se non ce ne sono, l'ultimo collegamento è la mezzanotte, nel fuso del server, dell'ultimo giorno con risposte in `daily_presence`, senza RTT;
+   - il primo collegamento, solo se coincideva con l'inizio del ciclo eliminato, dal campione riuscito più vecchio rimasto, oppure null;
+   - se non resta nessuna risposta, l'IP torna "mai visto".
+
+Nome DNS, storico dei nomi e MAC non si toccano: non sono legati a un ciclo, e ricostruirli richiederebbe dati che non si conservano.
+
+Il controllo "ciclo in corso" e l'eliminazione non sono atomici rispetto allo scheduler. Per questo l'eliminazione prende lo stesso lock dello scheduler (`IScanControl.TryRunExclusiveAsync`), così un ciclo non può partire a metà.
+
+La pagina `/scansioni/{id}/elimina` mostra in GET cosa verrà cancellato e in POST esegue. Il servizio scrive un log di livello Warning con il ciclo e l'utente.
 
 ## Risks / Trade-offs
 
@@ -217,10 +286,12 @@ I test di prestazioni (1.000 IP con 180 giorni) stanno nei test del Core, su `Ip
 - **[HTTP]** Finché non c'è HTTPS, password e cookie viaggiano in chiaro. → In questo change il sito resta su `localhost`. L'apertura in rete, limitata alla subnet IT, arriva con il change di installazione.
 - **[Cookie rinnovato a ogni richiesta]** Ogni risposta riscrive il cookie. → È un costo trascurabile, che serve a rispettare la regola delle "8 ore di inattività".
 - **[Test di prestazioni su una CI condivisa]** I runner di GitHub hanno tempi variabili. → La soglia di 2 secondi è molto sopra il tempo atteso, che è inferiore a 300 ms. Se diventasse instabile, il test resta eseguibile in locale con il filtro sul tratto.
+- **[Eliminazione di un ciclo irreversibile]** Un clic sbagliato cancella dati di presenza. → Solo l'amministratore la può fare, passando da una pagina di conferma; il log registra chi e quando. Per recuperare serve la copia del database.
+- **[Ultimo collegamento ricostruito al giorno]** Se l'ultima risposta rimasta è fuori dalla conservazione, l'ora esatta è persa. → I "giorni fa" dipendono solo dal giorno, quindi filtri e conteggi restano corretti; il dettaglio mostra la mezzanotte di quel giorno.
 - **[600.000 iterazioni PBKDF2]** Ogni login costa circa 0,3 s di CPU. → Con pochi utenti è accettabile, e rende costosi gli attacchi offline.
 
 ## Migration Plan
 
-1. All'avvio la migrazione `UtentiEStatoIp` crea le due tabelle; i dati raccolti restano intatti.
+1. All'avvio le migrazioni `UtentiEStatoIp` e `HomeEScansioniPerRete` creano le quattro tabelle; i dati raccolti restano intatti.
 2. Viene creato "admin". La password è nel log e nel file `admin-password-iniziale.txt`.
 3. Rollback: si ferma il servizio, si ripristina la copia del file del database fatta prima dell'aggiornamento e si rimette la versione precedente. La versione precedente non conosce le nuove tabelle, quindi senza ripristino le ignorerebbe comunque.

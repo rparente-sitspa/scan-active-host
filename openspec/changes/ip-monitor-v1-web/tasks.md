@@ -210,20 +210,121 @@
 
   Poi implementare la pagina usando `SettingsService` e verificare che i test passino.
 
-## 7. Documentazione e verifica d'insieme
+## 7. Dati per home e scansioni per rete (design D10, D16, D17)
 
-- [x] 7.1 Aggiornare il `README.md`: primo accesso con la password di "admin" (log e file), ruoli, pagine e indirizzi, `localhost` fino al change di installazione. Verificare che i passi descritti funzionino seguendoli su un database nuovo
-- [ ] 7.2 Avviare il servizio in sviluppo sulla rete di prova `127.0.0.0/30` e provare a mano nel browser:
+- [x] 7.1 Aggiungere le entità `UserHomeNetwork` e `ScanRunNetwork` con i test di schema (chiavi composte, FK con cascata, colonne). Creare la migrazione `HomeEScansioniPerRete` con il comando di `CLAUDE.md` e verificare che i test di schema passino
+- [x] 7.2 Scrivere i test di `NetworkUsageService` con gli scenari della spec `riepilogo-reti` (IP usati e liberi):
+  - /24 con IP visti 2, 180 e 181 giorni fa: 2 usati e 252 liberi;
+  - "In uso" mai visto conta come usato, "Liberato" visto ieri come libero;
+  - rete senza IP raccolti: 254 liberi;
+  - IP fuori dal CIDR attuale esclusi;
+  - /31 e /32.
+
+  Poi implementarlo come in design D16 e verificare che i test passino.
+
+- [x] 7.3 Scrivere i test di `HomeNetworksService`:
+  - senza scelta, prime 9 reti attive per nome;
+  - scelta di 3 reti valida solo per quell'utente;
+  - 10 reti rifiutate senza modifiche;
+  - scelta vuota che torna al predefinito;
+  - rete nuova non aggiunta alla scelta;
+  - rete scelta poi disattivata ancora presente.
+
+  Poi implementarlo e verificare che i test passino.
+
+- [x] 7.4 Scrivere i test di integrazione della home `/`:
+  - riquadri con nome, CIDR, usati, liberi, `<meter>` e percentuale;
+  - link al dettaglio della rete;
+  - nessuna rete, con "Nuova rete" solo per l'amministratore;
+  - `/home/reti` per il lettore, con il messaggio "Puoi scegliere al massimo 9 reti";
+  - riga "Ultima scansione".
+
+  Poi implementare le pagine e verificare che i test passino.
+
+## 8. Tab Reti (spec `riepilogo-reti`, `amministrazione`, `accesso-utenti`)
+
+- [x] 8.1 Scrivere i test di integrazione di `/reti` e `/reti/{id}`:
+  - elenco di tutte le reti con usati e liberi e link al dettaglio, anche per il lettore;
+  - dettaglio con conteggi per età collegati all'elenco filtrato, con lo stesso numero di righe;
+  - 404 per rete inesistente;
+  - "Ultima scansione" nel tab.
+
+  Poi spostare il riepilogo da `/` al tab Reti in `Pages/Reti` come in design D7 e D11, e verificare che i test passino.
+
+- [x] 8.2 Scrivere i test di integrazione di `/reti/nuova` e `/reti/{id}/modifica`:
+  - salvataggio che porta al dettaglio;
+  - CIDR con indirizzo host normalizzato;
+  - errore di sovrapposizione accanto al campo, con i valori conservati;
+  - attivazione e disattivazione dal dettaglio;
+  - il lettore non vede i comandi e riceve 403 su `/reti/nuova`, sulla modifica e sulla POST di attivazione, senza modifiche nel database.
+
+  Poi implementare le pagine, togliere `Amministrazione/Reti` e verificare che i test passino.
+
+- [x] 8.3 Aggiornare il menu (Home, Reti ed Elenco IP per tutti) e i test di `accesso-utenti` toccati dal cambio: menu del lettore, cambio password che porta alla home, 403 del lettore. Verificare che passino
+
+## 9. Scansioni per rete, dettaglio ed eliminazione (spec `scansione`, `storico-ip`, `amministrazione`)
+
+- [ ] 9.1 Scrivere i test di `ScanCycle` e `ScanScheduler`:
+  - richiesta immediata con una rete: solo i suoi indirizzi scansionati e una riga in `scan_run_networks`;
+  - rete scelta disattivata prima dell'avvio esclusa;
+  - richiesta senza reti e ciclo pianificato su tutte le reti attive;
+  - richiesta respinta durante un ciclo.
+
+  Poi estendere `IScanControl`, scheduler e ciclo come in design D17 e verificare che i test passino.
+
+- [ ] 9.2 Scrivere i test del dettaglio di un ciclo in `ScanHistoryService`:
+  - per rete controllati e risposte, per IP esito e RTT in ordine di indirizzo;
+  - reti dello storico, comprese quelle ricavate dai campioni per i cicli vecchi;
+  - campioni scaduti;
+  - ciclo inesistente.
+
+  Poi implementarlo come in design D18 e verificare che i test passino.
+
+- [ ] 9.3 Scrivere i test dell'eliminazione con gli scenari della spec `storico-ip`:
+  - ultimo collegamento e RTT tornati al ciclo precedente;
+  - presenza giornaliera scalata e riga a zero cancellata;
+  - unica risposta che riporta a "mai visto";
+  - risposta precedente fuori conservazione ricavata dalla presenza;
+  - primo collegamento ricalcolato;
+  - nome DNS e MAC invariati;
+  - rifiuto per ciclo in corso, altro ciclo in corso o ciclo oltre la conservazione, senza modifiche;
+  - tutto o niente in caso di errore.
+
+  Poi implementarlo come in design D18 e verificare che i test passino.
+
+- [ ] 9.4 Scrivere i test di integrazione di `/scansioni`, `/scansioni/{id}` e `/scansioni/{id}/elimina`:
+  - caselle delle reti attive e "Tutte le reti attive";
+  - reti passate allo scheduler finto e messaggio "Scegli almeno una rete";
+  - storico con le reti e il link al dettaglio;
+  - conferma ed eliminazione con "Scansione eliminata", oppure annullamento;
+  - comando assente per un ciclo oltre la conservazione;
+  - 404 per ciclo inesistente;
+  - 403 per il lettore.
+
+  Poi implementare le pagine e verificare che i test passino.
+
+## 10. Documentazione e verifica d'insieme
+
+- [ ] 10.1 Aggiornare il `README.md`:
+  - primo accesso con la password di "admin" (log e file);
+  - ruoli;
+  - pagine e indirizzi, compresi home, tab Reti e dettaglio delle scansioni;
+  - `localhost` fino al change di installazione.
+
+  Verificare che i passi descritti funzionino seguendoli su un database nuovo.
+
+- [ ] 10.2 Avviare il servizio in sviluppo sulla rete di prova `127.0.0.0/30` e provare a mano nel browser:
   - login di "admin" con cambio password;
-  - riepilogo dopo un ciclo;
+  - home con i riquadri e scelta delle reti;
+  - tab Reti con dettaglio, nuova rete e modifica;
   - elenco con un filtro salvato nei preferiti ed esportazione aperta in Excel;
-  - dettaglio con stato e nota;
-  - "Scansiona ora";
-  - creazione di un lettore e verifica del suo menu.
+  - dettaglio IP con stato e nota;
+  - "Scansiona ora" su una rete, dettaglio del ciclo ed eliminazione;
+  - creazione di un lettore e verifica del suo menu e della sua home.
 
   Annotare nella PR quello che è stato verificato.
 
-- [x] 7.3 Verificare che `npm run lint`, `npm test` e `npm run spec` siano verdi
+- [ ] 10.3 Verificare che `npm run lint`, `npm test` e `npm run spec` siano verdi
 
 ## Workflow follow-up
 

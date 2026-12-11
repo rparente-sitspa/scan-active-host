@@ -1,0 +1,3 @@
+@model IpMonitor.Core.Inventory.NetworkUsage
+<meter min="0" max="@Model.Indirizzi" value="@Model.Usati">@(Model.Percentuale)%</meter>
+<p class="uso"><strong>@Model.Usati</strong> usati · <strong>@Model.Liberi</strong> liberi · @(Model.Percentuale)%</p>
