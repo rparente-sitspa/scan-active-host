@@ -380,7 +380,7 @@
 
   Verificare che i passi descritti funzionino seguendoli su un database nuovo.
 
-- [ ] 12.2 Avviare il servizio in sviluppo sulla rete di prova `127.0.0.0/30` e provare a mano nel browser:
+- [x] 12.2 Avviare il servizio in sviluppo sulla rete di prova `127.0.0.0/30` e provare a mano nel browser:
   - login di "admin" con cambio password;
   - home con i riquadri, scelta delle reti e clic su un riquadro verso l'elenco filtrato;
   - Impostazioni con predefiniti, nuova rete, modifica con parametri propri e disattivazione;
